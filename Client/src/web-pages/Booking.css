@@ -1,0 +1,819 @@
+/* Booking, Theatres, Shows & Seats Styles (migrated from Cinephilic-Frontend/css/booking.css + responsive) */
+
+/* Selected Movie Context Banner */
+.booking-movie-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: rgba(16, 20, 36, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 22px 26px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-top: 25px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+}
+
+.booking-movie-banner-poster {
+  width: 75px;
+  border-radius: 10px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.booking-movie-banner-info {
+  flex: 1;
+  min-width: 220px;
+}
+
+.booking-movie-banner-title {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin: 4px 0;
+  color: #fff;
+}
+
+.booking-movie-banner-meta {
+  color: #94a3b8;
+  font-size: 0.9rem;
+}
+
+.booking-change-movie-btn {
+  font-size: 0.84rem;
+  padding: 8px 16px;
+  border-radius: 20px;
+}
+
+/* City Filter Bar */
+.theatres-toolbar {
+  margin-bottom: 25px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  background: rgba(16, 20, 36, 0.6);
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.theatres-toolbar-sub {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.88rem;
+  margin-top: 4px;
+}
+
+.theatres-location-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.theatres-location-label {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.theatres-city-select {
+  background: #11162a;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  outline: none;
+}
+
+.theatres-detect-btn {
+  font-size: 0.8rem;
+  padding: 7px 12px;
+  border-radius: 20px;
+  border-color: rgba(255, 42, 95, 0.4);
+  color: var(--accent-red, #ff2a5f);
+}
+
+/* Theatre Cards */
+.theatre-card {
+  background: rgba(16, 20, 36, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  transition: all 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.theatre-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(255, 42, 95, 0.45);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 25px rgba(255, 42, 95, 0.2);
+}
+
+.theatre-card-left {
+  flex: 1;
+}
+
+.theatre-name {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.theatre-info {
+  font-size: 0.88rem;
+  color: var(--text-muted, #94a3b8);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.facility-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.card-showtime-pills {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.card-time-pill {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+.card-time-pill:hover {
+  background: rgba(255, 42, 95, 0.18);
+  border-color: var(--accent-red, #ff2a5f);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(255, 42, 95, 0.3);
+}
+
+.theatre-select-btn {
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-weight: 700;
+}
+
+/* Ticket Modal Window */
+.ticket-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(4, 6, 14, 0.85);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ticket-modal-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ticket-card-box {
+  width: 100%;
+  max-width: 640px;
+  background: linear-gradient(145deg, #131728 0%, #0a0d18 100%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 22px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.85), 0 0 45px rgba(255, 42, 95, 0.3);
+  transform: scale(0.9) translateY(20px);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-modal-overlay.active .ticket-card-box {
+  transform: scale(1) translateY(0);
+}
+
+.ticket-card-box::before,
+.ticket-card-box::after {
+  content: '';
+  position: absolute;
+  top: 60%;
+  width: 28px;
+  height: 28px;
+  background: #05070e;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 10;
+}
+
+.ticket-card-box::before {
+  left: -14px;
+  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.8);
+}
+
+.ticket-card-box::after {
+  right: -14px;
+  box-shadow: inset 3px 0 6px rgba(0, 0, 0, 0.8);
+}
+
+.ticket-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  color: #cbd5e1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  cursor: pointer;
+  z-index: 12;
+  transition: all 0.25s ease;
+}
+
+.ticket-close-btn:hover {
+  background: var(--accent-red, #ff2a5f);
+  color: #fff;
+  border-color: var(--accent-red, #ff2a5f);
+  transform: scale(1.1);
+}
+
+.ticket-header {
+  padding: 24px 28px 16px 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 100%);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.ticket-poster-thumb {
+  width: 80px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+}
+
+.ticket-header-info {
+  flex: 1;
+}
+
+.ticket-gold-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 215, 0, 0.05) 100%);
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  color: var(--accent-gold, #ffd700);
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+}
+
+.ticket-movie-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.ticket-theatre-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+
+.ticket-location {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.ticket-body {
+  padding: 0 28px 16px 28px;
+}
+
+.ticket-section-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ticket-today-label {
+  color: var(--accent-red, #ff2a5f);
+  font-weight: 800;
+}
+
+.ticket-showtime-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.ticket-time-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 10px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.25s ease;
+}
+
+.ticket-time-btn:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ticket-time-btn.active {
+  background: var(--accent-red, #ff2a5f);
+  border-color: var(--accent-red, #ff2a5f);
+  color: #fff;
+  box-shadow: 0 4px 15px rgba(255, 42, 95, 0.45);
+}
+
+.ticket-pricing-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ticket-price-chip {
+  flex: 1;
+  background: rgba(8, 9, 17, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+}
+
+.ticket-price-val {
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.ticket-perforated-line {
+  border-top: 2px dashed rgba(255, 255, 255, 0.2);
+  margin: 12px 28px;
+}
+
+.ticket-stub-footer {
+  padding: 14px 28px 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+}
+
+.ticket-city-meta {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.ticket-city-meta strong {
+  color: #fff;
+}
+
+.btn-proceed-seats {
+  background: var(--accent-red, #ff2a5f);
+  color: #fff;
+  font-size: 0.94rem;
+  font-weight: 800;
+  padding: 12px 26px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(255, 42, 95, 0.45);
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-proceed-seats:hover {
+  background: #ff4775;
+  box-shadow: 0 12px 32px rgba(255, 42, 95, 0.7);
+  transform: translateY(-2px);
+}
+
+/* Shows Page Date & Slot Grid */
+.shows-section-label {
+  margin-bottom: 12px;
+  font-weight: 700;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.88rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.date-selector {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 30px;
+  flex-wrap: wrap;
+}
+
+.date-btn {
+  min-width: 100px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: rgba(16, 20, 36, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  text-align: center;
+  transition: all 0.25s ease;
+}
+
+.date-btn:hover {
+  border-color: rgba(255, 42, 95, 0.5);
+  color: #fff;
+}
+
+.date-btn.active {
+  background: var(--accent-red, #ff2a5f);
+  border-color: var(--accent-red, #ff2a5f);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(255, 42, 95, 0.35);
+}
+
+.date-btn-day {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+}
+
+.date-btn-date {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.shows-slots-heading {
+  font-size: 1.15rem;
+  margin-bottom: 12px;
+  color: #fff;
+}
+
+.showtime-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 16px;
+  margin-bottom: 40px;
+}
+
+.time-slot {
+  background: rgba(16, 20, 36, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 16px 18px;
+  text-align: center;
+  color: #fff;
+  text-decoration: none;
+  transition: all 0.25s ease;
+  display: block;
+}
+
+.time-slot:hover {
+  border-color: var(--accent-red, #ff2a5f);
+  background: rgba(255, 42, 95, 0.14);
+  transform: translateY(-2px);
+}
+
+.time-slot-time {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.time-slot-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted, #94a3b8);
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+/* Auditorium Seating Page */
+.seats-main {
+  padding-top: 25px;
+}
+
+.screen-wrapper {
+  text-align: center;
+  margin: 20px 0 35px 0;
+  perspective: 500px;
+  position: relative;
+}
+
+.screen-arch {
+  width: 85%;
+  max-width: 780px;
+  height: 16px;
+  margin: 0 auto 12px auto;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 42, 95, 0.25) 20%,
+    var(--accent-red, #ff2a5f) 50%,
+    rgba(255, 42, 95, 0.25) 80%,
+    transparent 100%
+  );
+  box-shadow: 0 16px 45px rgba(255, 42, 95, 0.6);
+  border-radius: 50%;
+}
+
+.screen-text {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 2.5px;
+}
+
+.seats-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 40px;
+  overflow-x: auto;
+  padding: 10px 0;
+}
+
+.tier-header-divider {
+  width: 100%;
+  max-width: 860px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--accent-gold, #ffd700);
+  border-bottom: 1px dashed rgba(255, 215, 0, 0.3);
+  padding-bottom: 6px;
+  margin: 22px 0 12px 0;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tier-header-note {
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.tier-header-divider.executive {
+  color: #38bdf8;
+  border-bottom-color: rgba(56, 189, 248, 0.3);
+}
+
+.tier-header-divider.club {
+  color: #cbd5e1;
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+
+.seat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.row-label {
+  width: 24px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #94a3b8;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.row-seats-group {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.aisle-gap {
+  width: 24px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.seat {
+  width: 28px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px 6px 3px 3px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: relative;
+  flex-shrink: 0;
+}
+
+.seat.seat-recliner {
+  border-color: rgba(255, 215, 0, 0.4);
+  background: rgba(255, 215, 0, 0.08);
+  color: #ffd700;
+}
+
+.seat:hover:not(.occupied) {
+  border-color: var(--accent-red, #ff2a5f);
+  transform: scale(1.22);
+  box-shadow: 0 0 14px rgba(255, 42, 95, 0.5);
+  z-index: 10;
+  background: rgba(255, 42, 95, 0.15);
+}
+
+.seat.selected {
+  background: var(--accent-red, #ff2a5f);
+  border-color: var(--accent-red, #ff2a5f);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255, 42, 95, 0.7);
+  animation: seatSelectBounce 0.3s ease;
+}
+
+.seat.occupied {
+  background: rgba(255, 255, 255, 0.03);
+  border-color: transparent;
+  color: rgba(255, 255, 255, 0.15);
+  cursor: not-allowed;
+}
+
+@keyframes seatSelectBounce {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.28); }
+  100% { transform: scale(1); }
+}
+
+.seat-legend {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.booking-bar {
+  position: sticky;
+  bottom: 0;
+  background: rgba(14, 18, 30, 0.95);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 18px 0;
+  z-index: 900;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.booking-bar-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.booking-selected-meta {
+  font-size: 0.82rem;
+  color: #94a3b8;
+}
+
+.booking-selected-badge {
+  color: #fff;
+  font-weight: 800;
+  background: rgba(255, 42, 95, 0.15);
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 42, 95, 0.3);
+}
+
+.booking-price {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 4px;
+}
+
+.proceed-checkout-btn {
+  border-radius: 12px;
+  padding: 12px 28px;
+  font-weight: 800;
+}
+
+.proceed-checkout-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+  .theatre-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .theatre-card-cta {
+    width: 100%;
+  }
+
+  .theatre-select-btn {
+    width: 100%;
+  }
+
+  .ticket-showtime-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ticket-pricing-row {
+    flex-direction: column;
+  }
+
+  .ticket-stub-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-proceed-seats {
+    justify-content: center;
+  }
+
+  .seats-container {
+    align-items: flex-start;
+  }
+}

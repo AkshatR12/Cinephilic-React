@@ -1,0 +1,111 @@
+/* Global Footer Styles (migrated from Cinephilic-Frontend/css/style.css) */
+
+.footer {
+  margin-top: 80px;
+  background: #05060b;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  padding: 60px 0 30px 0;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2.2fr repeat(3, 1fr);
+  gap: 40px;
+  padding-bottom: 50px;
+  border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+}
+
+.footer-brand .logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #fff;
+  text-decoration: none;
+}
+
+.footer-brand .logo-icon {
+  width: 32px;
+  height: 32px;
+  color: var(--accent-red, #ff2a5f);
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(229, 9, 20, 0.5));
+}
+
+.footer-brand .ticket-stub-line {
+  stroke: rgba(255, 255, 255, 0.6);
+}
+
+.footer-brand .ticket-play {
+  fill: var(--accent-red, #ff2a5f);
+}
+
+.footer-brand .logo-brand {
+  background: linear-gradient(120deg, #ffffff 20%, var(--accent-red, #ff2a5f) 60%, #ffffff 90%);
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.footer-brand p {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.88rem;
+  margin: 16px 0 20px 0;
+  max-width: 280px;
+  line-height: 1.6;
+}
+
+.footer-col h4 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: #fff;
+}
+
+.footer-col ul {
+  list-style: none;
+}
+
+.footer-col li {
+  margin-bottom: 12px;
+}
+
+.footer-col a {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: var(--transition, all 0.25s cubic-bezier(0.16, 1, 0.3, 1));
+}
+
+.footer-col a:hover {
+  color: #fff;
+}
+
+.footer-bottom {
+  text-align: center;
+  padding-top: 25px;
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 992px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer {
+    margin-top: 56px;
+    padding: 44px 0 24px 0;
+  }
+
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    padding-bottom: 32px;
+  }
+}

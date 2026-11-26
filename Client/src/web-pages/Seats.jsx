@@ -1,0 +1,199 @@
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { MOVIES_DATA } from '../data/moviesData';
+import { findTheatreById } from '../data/theatresData';
+import { useAuth } from '../context/AuthContext';
+import { useRouter } from '../routes/RouterContext';
+import './Booking.css';
+
+const OCCUPIED_SEATS = new Set([
+  'A3', 'A4', 'A11', 'A12', 'B8', 'B9', 'B10',
+  'C5', 'C6', 'C7', 'C14', 'C15', 'C16',
+  'D2', 'D3', 'D10', 'D11', 'D12', 'D19', 'D20',
+  'E8', 'E9', 'E14', 'E15', 'F4', 'F5', 'F11', 'F12', 'F13',
+  'G7', 'G8', 'G9', 'G18', 'G19',
+  'H3', 'H4', 'H10', 'H11', 'H12', 'H15', 'H16',
+  'I6', 'I7', 'I8', 'I13', 'I14',
+  'J2', 'J3', 'J11', 'J12', 'J19', 'J20',
+  'K8', 'K9', 'K10', 'K15', 'K16',
+  'L4', 'L5', 'L11', 'L12', 'L13',
+]);
+
+const TIERS = [
+  { name: 'ROYAL VIP RECLINER — ₹480', type: 'recliner', rows: ['A', 'B'], price: 480 },
+  { name: 'EXECUTIVE PRIME — ₹320', type: 'executive', rows: ['C', 'D', 'E', 'F', 'G'], price: 320 },
+  { name: 'CLUB STANDARD — ₹240', type: 'club', rows: ['H', 'I', 'J', 'K', 'L'], price: 240 },
+];
+
+const TIER_PRICES = { A: 480, B: 480, C: 320, D: 320, E: 320, F: 320, G: 320 };
+const getSeatPrice = (id) => TIER_PRICES[id[0]] ?? 240;
+
+export default function Seats({ onSeatsInfoChange }) {
+  const { searchParams, navigate } = useRouter();
+  const auth = useAuth();
+  const [selectedSeats, setSelectedSeats] = useState([]);
+
+  const movieIdParam = searchParams.get('movieId') || searchParams.get('id') || '101';
+  const showTime = searchParams.get('time') || '06:45 PM';
+  const theatreId = searchParams.get('theatreId') || 'th-1';
+
+  const currentMovie = useMemo(() => {
+    const numId = parseInt(movieIdParam, 10);
+    return MOVIES_DATA.find((m) => m.id === numId) || MOVIES_DATA[0];
+  }, [movieIdParam]);
+
+  const currentTheatre = useMemo(() => findTheatreById(theatreId), [theatreId]);
+
+  useEffect(() => {
+    onSeatsInfoChange?.({
+      movieTitle: currentMovie?.title || 'Mirzapur: The Movie',
+      theatreName: currentTheatre?.name || 'Cinephilic IMAX 4K - Grand Plaza',
+      showTime,
+    });
+  }, [currentMovie, currentTheatre, showTime, onSeatsInfoChange]);
+
+  const toggleSeat = (seatId) => {
+    if (OCCUPIED_SEATS.has(seatId)) return;
+    setSelectedSeats((prev) => {
+      if (prev.includes(seatId)) {
+        return prev.filter((s) => s !== seatId);
+      }
+      if (prev.length >= 10) {
+        alert('You can select a maximum of 10 seats per transaction.');
+        return prev;
+      }
+      return [...prev, seatId];
+    });
+  };
+
+  const grandTotal = useMemo(
+    () => selectedSeats.reduce((sum, id) => sum + getSeatPrice(id), 0),
+    [selectedSeats]
+  );
+
+  const handleProceedToCheckout = () => {
+    if (selectedSeats.length === 0) {
+      alert('Please select at least one seat to proceed.');
+      return;
+    }
+
+    const user = auth?.user || JSON.parse(localStorage.getItem('cinephilic_user') || 'null');
+    if (!user) {
+      alert('Please sign in to proceed with your booking.');
+      navigate('/auth?mode=login');
+      return;
+    }
+
+    const bookingData = {
+      movie: currentMovie,
+      showTime,
+      theatre: currentTheatre.name,
+      seats: selectedSeats,
+      totalAmount: grandTotal,
+      bookingRef: `CNV-${Math.floor(100000 + Math.random() * 900000)}`,
+      bookingDate: new Date().toLocaleDateString(),
+    };
+
+    localStorage.setItem('cinephilic_current_booking', JSON.stringify(bookingData));
+    navigate('/checkout');
+  };
+
+  const renderSeatBlock = (row, start, end, tierType) =>
+    Array.from({ length: end - start + 1 }, (_, idx) => {
+      const seatNum = start + idx;
+      const seatId = `${row}${seatNum}`;
+      const isOccupied = OCCUPIED_SEATS.has(seatId);
+      const isSelected = selectedSeats.includes(seatId);
+
+      return (
+        <button
+          key={seatId}
+          type="button"
+          disabled={isOccupied}
+          className={`seat${tierType === 'recliner' ? ' seat-recliner' : ''}${
+            isOccupied ? ' occupied' : ''
+          }${isSelected ? ' selected' : ''}`}
+          onClick={() => toggleSeat(seatId)}
+        >
+          {seatNum}
+        </button>
+      );
+    });
+
+  return (
+    <>
+      <main className="container seats-main">
+        <div className="seat-legend">
+          <div className="legend-item">
+            <div className="seat" /> Available
+          </div>
+          <div className="legend-item">
+            <div className="seat seat-recliner" /> VIP Recliner (Gold)
+          </div>
+          <div className="legend-item">
+            <div className="seat selected" /> Selected
+          </div>
+          <div className="legend-item">
+            <div className="seat occupied" /> Reserved
+          </div>
+        </div>
+
+        <div className="screen-wrapper">
+          <div className="screen-arch" />
+          <div className="screen-text">ALL EYES THIS WAY &bull; AUDITORIUM SCREEN 1</div>
+        </div>
+
+        <div className="seats-container" id="seats-container">
+          {TIERS.map((tier) => (
+            <Fragment key={tier.type}>
+              <div className={`tier-header-divider ${tier.type}`}>
+                <span>{tier.name}</span>
+                <span className="tier-header-note">Both Single &amp; Group Seating Available</span>
+              </div>
+
+              {tier.rows.map((row) => (
+                <div key={row} className="seat-row">
+                  <span className="row-label">{row}</span>
+                  <div className="row-seats-group">
+                    {renderSeatBlock(row, 1, 5, tier.type)}
+                    <span className="aisle-gap" />
+                    {renderSeatBlock(row, 6, 17, tier.type)}
+                    <span className="aisle-gap" />
+                    {renderSeatBlock(row, 18, 22, tier.type)}
+                  </div>
+                  <span className="row-label">{row}</span>
+                </div>
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </main>
+
+      <div className="booking-bar">
+        <div className="container booking-bar-inner">
+          <div>
+            <div className="booking-selected-meta">
+              Selected Seats:{' '}
+              <span id="selected-seats-list" className="booking-selected-badge">
+                {selectedSeats.length > 0 ? selectedSeats.join(', ') : 'None'}
+              </span>
+            </div>
+            <div className="booking-price">
+              <span id="selected-count">{selectedSeats.length}</span> Ticket(s) &bull;{' '}
+              <span id="total-price">₹{grandTotal}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            id="proceed-checkout-btn"
+            className="btn btn-primary proceed-checkout-btn"
+            disabled={selectedSeats.length === 0}
+            onClick={handleProceedToCheckout}
+          >
+            Proceed to Pay &rarr;
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
