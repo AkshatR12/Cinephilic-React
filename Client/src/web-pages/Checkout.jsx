@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { createBookingApi, validatePromoApi } from '../api/bookingApi';
+import { getAccessToken } from '../api/httpClient';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
 import './Checkout.css';
@@ -10,9 +12,11 @@ export default function Checkout() {
   const [booking, setBooking] = useState(null);
   const [payMethod, setPayMethod] = useState('card');
   const [promoCode, setPromoCode] = useState('');
+  const [appliedPromoCode, setAppliedPromoCode] = useState('');
   const [discount, setDiscount] = useState(0);
   const [promoStatus, setPromoStatus] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
 
   const [cardNumber, setCardNumber] = useState('4532 8892 1092 8921');
   const [cardExpiry, setCardExpiry] = useState('08/28');
@@ -47,16 +51,46 @@ export default function Checkout() {
   const convenienceFee = 30;
   const grandTotal = Math.max(0, (booking.totalAmount || 0) + convenienceFee - discount);
 
-  const handleApplyPromo = (e) => {
+  const handleApplyPromo = async (e) => {
     e.preventDefault();
     const code = promoCode.trim().toUpperCase();
+    if (!code) return;
+
+    if (getAccessToken()) {
+      try {
+        const res = await validatePromoApi(code, booking.totalAmount || 0);
+        if (res?.valid) {
+          const amt = Number(res.discountAmount || 0);
+          setDiscount(amt);
+          setAppliedPromoCode(res.code || code);
+          setPromoStatus({
+            ok: true,
+            text: res.message || `Promo code "${code}" applied! ₹${amt} Discount`,
+          });
+        } else {
+          setDiscount(0);
+          setAppliedPromoCode('');
+          setPromoStatus({
+            ok: false,
+            text: res?.message || 'Invalid promo code.',
+          });
+        }
+        return;
+      } catch {
+        // Fall through to local promo check if offline
+      }
+    }
+
     if (code === 'CINE50' || code === 'VIP25') {
       setDiscount(50);
+      setAppliedPromoCode(code);
       setPromoStatus({
         ok: true,
         text: `Promo code "${code}" applied! ₹50 Discount`,
       });
     } else {
+      setDiscount(0);
+      setAppliedPromoCode('');
       setPromoStatus({
         ok: false,
         text: 'Invalid code. Use "CINE50" for ₹50 off.',
@@ -64,8 +98,9 @@ export default function Checkout() {
     }
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     setProcessing(true);
+    setCheckoutError('');
 
     const methodLabels = {
       card: 'Credit / Debit Card',
@@ -74,23 +109,69 @@ export default function Checkout() {
     };
 
     const currentUser = auth?.user || JSON.parse(localStorage.getItem('cinephilic_user') || 'null');
+    let confirmedTicket = null;
 
-    const confirmedTicket = {
-      ...booking,
-      finalAmount: grandTotal,
-      paymentMethod: methodLabels[payMethod] || 'Credit / Debit Card',
-      bookingDate: new Date().toLocaleDateString(),
-      userEmail: currentUser ? currentUser.email : 'user@cinephilic.com',
-      userName: currentUser ? currentUser.name : 'Cinephile User',
-      status: 'Confirmed',
-    };
+    if (getAccessToken() && booking.showId) {
+      try {
+        const created = await createBookingApi({
+          showId: booking.showId,
+          seatCodes: booking.seats || [],
+          promoCode: appliedPromoCode || undefined,
+          paymentMethod: payMethod,
+        });
+
+        confirmedTicket = {
+          ...booking,
+          bookingRef: created.bookingRef,
+          showId: created.showId,
+          movieTitle: created.movieTitle,
+          moviePoster: created.moviePoster,
+          theatre: created.theatreName,
+          theatreName: created.theatreName,
+          screenName: created.screenName,
+          bookingDate: created.bookingDate,
+          showTime: created.showTime,
+          seats: created.seats,
+          subtotal: created.subtotal,
+          convenienceFee: created.convenienceFee,
+          discountAmount: created.discountAmount,
+          promoCode: created.promoCode,
+          finalAmount: created.finalAmount,
+          paymentMethod: methodLabels[created.paymentMethod] || created.paymentMethod || 'Confirmed',
+          qrPayload: created.qrPayload,
+          userEmail: created.userEmail || currentUser?.email || 'user@cinephilic.com',
+          userName: created.userName || currentUser?.name || 'Cinephile User',
+          status: created.status || 'CONFIRMED',
+        };
+      } catch (err) {
+        setCheckoutError(err.message || 'Booking could not be confirmed with the server.');
+        setProcessing(false);
+        return;
+      }
+    }
+
+    if (!confirmedTicket) {
+      confirmedTicket = {
+        ...booking,
+        subtotal: booking.totalAmount || 0,
+        convenienceFee,
+        discountAmount: discount,
+        promoCode: appliedPromoCode || null,
+        finalAmount: grandTotal,
+        paymentMethod: methodLabels[payMethod] || 'Credit / Debit Card',
+        bookingDate: booking.bookingDate || new Date().toLocaleDateString(),
+        userEmail: currentUser ? currentUser.email : 'user@cinephilic.com',
+        userName: currentUser ? currentUser.name : 'Cinephile User',
+        status: 'Confirmed',
+      };
+    }
 
     const existingBookings = JSON.parse(localStorage.getItem('cinephilic_user_bookings') || '[]');
     existingBookings.unshift(confirmedTicket);
     localStorage.setItem('cinephilic_user_bookings', JSON.stringify(existingBookings));
     localStorage.setItem('cinephilic_last_confirmed', JSON.stringify(confirmedTicket));
 
-    navigate('/confirmation');
+    navigate(`/confirmation?ref=${encodeURIComponent(confirmedTicket.bookingRef)}`);
   };
 
   return (
@@ -310,7 +391,7 @@ export default function Checkout() {
             </div>
             {discount > 0 && (
               <div id="checkout-discount-row" className="price-row promo-discount-row">
-                <span>Promo Discount (CINE50)</span>
+                <span>Promo Discount ({appliedPromoCode || 'PROMO'})</span>
                 <span id="checkout-discount">-₹{discount}</span>
               </div>
             )}
@@ -318,6 +399,12 @@ export default function Checkout() {
               <span>Total Payable</span>
               <span id="checkout-total">₹{grandTotal}</span>
             </div>
+
+            {checkoutError && (
+              <div className="promo-status-msg err" style={{ marginBottom: '12px' }}>
+                {checkoutError}
+              </div>
+            )}
 
             <button
               type="button"

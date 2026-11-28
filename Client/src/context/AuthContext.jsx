@@ -1,8 +1,14 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { fetchMeApi } from '../api/authApi';
+import {
+  ACCESS_TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+  USER_STORAGE_KEY,
+  clearAuthStorage,
+  getAccessToken,
+} from '../api/httpClient';
 
 const AuthContext = createContext(null);
-
-const USER_STORAGE_KEY = 'cinephilic_user';
 
 function loadSavedUser() {
   try {
@@ -16,26 +22,64 @@ function loadSavedUser() {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(loadSavedUser);
 
-  const login = (userData) => {
+  const login = useCallback((userData) => {
     setUser(userData);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(userData));
-  };
+  }, []);
 
-  const updateUser = (updates) => {
+  const loginWithAuthResponse = useCallback((authData) => {
+    if (authData?.accessToken) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, authData.accessToken);
+    }
+    if (authData?.refreshToken) {
+      localStorage.setItem(REFRESH_TOKEN_KEY, authData.refreshToken);
+    }
+    if (authData?.user) {
+      setUser(authData.user);
+      localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(authData.user));
+    }
+  }, []);
+
+  const updateUser = useCallback((updates) => {
     setUser((prev) => {
       const next = { ...(prev || {}), ...updates };
       localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(next));
       return next;
     });
-  };
+  }, []);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
-    localStorage.removeItem(USER_STORAGE_KEY);
-  };
+    clearAuthStorage();
+  }, []);
+
+  useEffect(() => {
+    const token = getAccessToken();
+    if (!token) return;
+
+    fetchMeApi()
+      .then((freshUser) => {
+        if (freshUser) {
+          setUser(freshUser);
+          localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(freshUser));
+        }
+      })
+      .catch(() => {
+        // Leave local user intact if backend is offline; httpClient clears tokens on invalid refresh
+      });
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, updateUser, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        login,
+        loginWithAuthResponse,
+        updateUser,
+        logout,
+        isAuthenticated: !!user,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

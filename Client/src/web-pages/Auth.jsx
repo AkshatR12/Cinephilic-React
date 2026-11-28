@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { googleAuthApi, loginApi, registerApi } from '../api/authApi';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
 import './Auth.css';
+
+const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 
 export default function Auth() {
   const { searchParams, navigate } = useRouter();
@@ -14,94 +17,104 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     setIsLoginMode(searchParams.get('mode') !== 'register');
+    setFeedback(null);
   }, [searchParams]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const trimmedEmail = email.trim();
-    const trimmedName = isLoginMode
-      ? trimmedEmail.split('@')[0] || 'User'
-      : name.trim() || 'User';
+  const switchMode = (loginMode) => {
+    setIsLoginMode(loginMode);
+    setFeedback(null);
+  };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFeedback(null);
+
+    const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
-      alert('Please fill in all required fields.');
+      setFeedback({ type: 'error', text: 'Please fill in all required fields.' });
       return;
     }
-
     if (!isLoginMode && !name.trim()) {
-      alert('Please enter your full name.');
+      setFeedback({ type: 'error', text: 'Please enter your full name.' });
       return;
     }
 
     setSubmitting(true);
+    try {
+      const city = localStorage.getItem('cinephilic_location') || 'Delhi NCR';
+      const authData = isLoginMode
+        ? await loginApi({ email: trimmedEmail, password })
+        : await registerApi({ name: name.trim(), email: trimmedEmail, password, city });
 
-    const userData = {
-      name: trimmedName.charAt(0).toUpperCase() + trimmedName.slice(1),
-      email: trimmedEmail,
-      phone: '+919876543210',
-      city: localStorage.getItem('cinephilic_location') || 'Delhi NCR',
-      gender: 'Male',
-      dob: '2000-01-01',
-      joined: new Date().toLocaleDateString(),
-      avatar: 'assets/images/avatars/avatar_1.png',
-      stats: { totalPasses: 0, activeShows: 0 },
-    };
-
-    const accounts = JSON.parse(localStorage.getItem('cinephilic_accounts') || '[]');
-    const existingAccount = accounts.find(
-      (account) => account.email.toLowerCase() === trimmedEmail.toLowerCase()
-    );
-
-    if (!isLoginMode) {
-      if (existingAccount) {
-        alert('An account with this email already exists. Please sign in.');
-        setSubmitting(false);
-        return;
-      }
-      accounts.push({ ...userData, password });
-      localStorage.setItem('cinephilic_accounts', JSON.stringify(accounts));
-      auth?.login(userData);
-      alert('Account created successfully!');
-    } else {
-      if (accounts.length && (!existingAccount || existingAccount.password !== password)) {
-        alert('Account not found or incorrect password. Please register first.');
-        setSubmitting(false);
-        return;
-      }
-      const signedInUser = existingAccount ? { ...existingAccount } : userData;
-      delete signedInUser.password;
-      auth?.login(signedInUser);
-      alert('Signed in successfully!');
+      auth?.loginWithAuthResponse(authData);
+      navigate('/');
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message || 'Authentication failed.' });
+    } finally {
+      setSubmitting(false);
     }
-
-    navigate('/');
   };
 
   const handleGoogleSignIn = () => {
-    const enteredEmail = prompt('Enter your Google email address:', 'user@gmail.com');
-    if (!enteredEmail) return;
-    const username = enteredEmail.split('@')[0] || 'User';
-    const formattedName = username.charAt(0).toUpperCase() + username.slice(1);
+    setFeedback(null);
 
-    const googleUser = {
-      name: formattedName,
-      email: enteredEmail,
-      phone: '',
-      city: localStorage.getItem('cinephilic_location') || 'Delhi NCR',
-      gender: 'Male',
-      dob: '2000-01-01',
-      joined: new Date().toLocaleDateString(),
-      avatar: 'assets/images/avatars/avatar_1.png',
-      authMethod: 'Google OAuth 2.0',
-      stats: { totalPasses: 0, activeShows: 0 },
-    };
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes('your-google-oauth-client-id')) {
+      setFeedback({
+        type: 'error',
+        text: 'Google OAuth is not configured yet. Set VITE_GOOGLE_CLIENT_ID in Client/.env.',
+      });
+      return;
+    }
 
-    auth?.login(googleUser);
-    alert(`Signed in successfully with Google Account (${enteredEmail})!`);
-    navigate('/');
+    const oauth2 = window.google?.accounts?.oauth2;
+    if (!oauth2) {
+      setFeedback({
+        type: 'error',
+        text: 'Google Sign-In script is still loading. Please try again in a moment.',
+      });
+      return;
+    }
+
+    setGoogleLoading(true);
+    const tokenClient = oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: 'openid email profile',
+      callback: async (tokenResponse) => {
+        if (tokenResponse.error || !tokenResponse.access_token) {
+          setGoogleLoading(false);
+          setFeedback({
+            type: 'error',
+            text: tokenResponse.error_description || 'Google sign-in was cancelled.',
+          });
+          return;
+        }
+
+        try {
+          const city = localStorage.getItem('cinephilic_location') || 'Delhi NCR';
+          const authData = await googleAuthApi({
+            accessToken: tokenResponse.access_token,
+            city,
+          });
+          auth?.loginWithAuthResponse(authData);
+          navigate('/');
+        } catch (err) {
+          setFeedback({ type: 'error', text: err.message || 'Google authentication failed.' });
+        } finally {
+          setGoogleLoading(false);
+        }
+      },
+      error_callback: () => {
+        setGoogleLoading(false);
+        setFeedback({ type: 'error', text: 'Google popup could not be opened.' });
+      },
+    });
+
+    tokenClient.requestAccessToken({ prompt: 'select_account' });
   };
 
   return (
@@ -125,7 +138,7 @@ export default function Auth() {
             <span>CINEPHILIC</span>
           </a>
           <div>
-            <span className="auth-sub-badge">Instant Cinema Access &amp; Demo Accounts</span>
+            <span className="auth-sub-badge">MySQL &amp; Google OAuth 2.0 Authentication</span>
           </div>
         </div>
 
@@ -135,7 +148,7 @@ export default function Auth() {
               type="button"
               id="tab-login"
               className={`auth-tab-btn${isLoginMode ? ' active' : ''}`}
-              onClick={() => setIsLoginMode(true)}
+              onClick={() => switchMode(true)}
             >
               Sign In
             </button>
@@ -143,7 +156,7 @@ export default function Auth() {
               type="button"
               id="tab-register"
               className={`auth-tab-btn${!isLoginMode ? ' active' : ''}`}
-              onClick={() => setIsLoginMode(false)}
+              onClick={() => switchMode(false)}
             >
               Register
             </button>
@@ -152,6 +165,12 @@ export default function Auth() {
           <h2 id="form-title" className="auth-form-title">
             {isLoginMode ? 'Welcome Back' : 'Create Account'}
           </h2>
+
+          {feedback && (
+            <div className={`auth-feedback ${feedback.type}`} role="alert">
+              {feedback.text}
+            </div>
+          )}
 
           <form id="auth-form" onSubmit={handleSubmit}>
             {!isLoginMode && (
@@ -198,7 +217,7 @@ export default function Auth() {
               type="submit"
               id="form-submit-btn"
               className="auth-submit-btn"
-              disabled={submitting}
+              disabled={submitting || googleLoading}
             >
               {submitting ? 'Processing...' : isLoginMode ? 'Sign In' : 'Sign Up'}
             </button>
@@ -212,6 +231,7 @@ export default function Auth() {
             type="button"
             className="google-auth-btn"
             onClick={handleGoogleSignIn}
+            disabled={submitting || googleLoading}
           >
             <svg className="google-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -231,7 +251,7 @@ export default function Auth() {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
               />
             </svg>
-            <span>Sign in with Google</span>
+            <span>{googleLoading ? 'Connecting to Google...' : 'Sign in with Google'}</span>
           </button>
         </div>
 

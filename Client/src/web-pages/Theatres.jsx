@@ -4,6 +4,7 @@ import { CITY_THEATRES } from '../data/theatresData';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
 import { FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
+import { detectGpsLocation, matchNearestTheatreCity } from '../utils/geolocation';
 import './Booking.css';
 
 const CITY_KEYS = Object.keys(CITY_THEATRES);
@@ -21,6 +22,7 @@ export default function Theatres() {
 
   const [modalTheatre, setModalTheatre] = useState(null);
   const [selectedTime, setSelectedTime] = useState('06:45 PM');
+  const [detectingLocation, setDetectingLocation] = useState(false);
 
   const movieIdParam = searchParams.get('movieId') || searchParams.get('id') || '101';
   const selectedMovie = useMemo(() => {
@@ -48,10 +50,21 @@ export default function Theatres() {
     }
   };
 
-  const handleDetectLocation = () => {
-    const randomCity = CITY_KEYS[Math.floor(Math.random() * CITY_KEYS.length)];
-    handleCityChange(randomCity);
-    alert(`Detected Location: ${randomCity}`);
+  const handleDetectLocation = async () => {
+    setDetectingLocation(true);
+    try {
+      const loc = await detectGpsLocation();
+      const nearestHub = matchNearestTheatreCity(loc.city, loc.latitude, loc.longitude, CITY_KEYS);
+      handleCityChange(nearestHub);
+      const label = loc.city && loc.city.toLowerCase() !== nearestHub.toLowerCase()
+        ? `${loc.city} (showing nearest cinemas in ${nearestHub})`
+        : nearestHub;
+      alert(`Detected GPS Location: ${label}`);
+    } catch (err) {
+      alert(err.message || 'Could not detect GPS location.');
+    } finally {
+      setDetectingLocation(false);
+    }
   };
 
   const openTicketModal = (theatre, preferredTime = null) => {
@@ -121,9 +134,10 @@ export default function Theatres() {
           <button
             type="button"
             className="btn btn-outline theatres-detect-btn"
+            disabled={detectingLocation}
             onClick={handleDetectLocation}
           >
-            Detect
+            {detectingLocation ? 'Detecting...' : 'Detect GPS'}
           </button>
         </div>
       </div>

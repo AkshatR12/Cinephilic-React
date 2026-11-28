@@ -1,96 +1,106 @@
 import { useMemo, useState } from 'react';
+import { useRouter } from '../../routes/RouterContext';
+import { FALLBACK_POSTER, normalizeAssetPath } from '../../utils/assetPath';
 
-const FALLBACK_POSTER =
-  'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=500';
-
-const CATEGORY_TABS = [
-  { key: 'all', label: 'All Releases' },
+const CATEGORIES = [
+  { key: 'all', label: 'Featured' },
   { key: 'bollywood', label: 'Bollywood' },
   { key: 'hollywood', label: 'Hollywood' },
   { key: 'regional', label: 'Regional' },
 ];
 
-function normalizeAssetPath(path) {
-  if (!path) return FALLBACK_POSTER;
-  if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('/')) {
-    return path;
-  }
-  return `/${path}`;
-}
-
 export default function NowShowingGrid({ movies = [] }) {
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const { navigate } = useRouter();
+  const [category, setCategory] = useState('all');
 
-  const filteredMovies = useMemo(() => {
-    const nowShowing = movies.filter((m) => m.status === 'now_showing');
-    if (selectedCategory === 'all') return nowShowing;
-    return nowShowing.filter((m) => m.category === selectedCategory);
-  }, [movies, selectedCategory]);
+  const visibleMovies = useMemo(() => {
+    const active = movies.filter((m) => m.status === 'now_showing');
+    const filtered =
+      category === 'all' ? active : active.filter((m) => m.category === category);
+    return filtered.slice(0, 8);
+  }, [movies, category]);
 
   return (
-    <section className="section">
-      <div className="section-header home-section-header">
+    <section className="home-catalog">
+      <div className="home-catalog-head">
         <div>
-          <h2 className="section-title">Now Showing in Cinemas</h2>
-          <p className="home-section-subtitle">
-            Explore official releases playing across theaters
-          </p>
+          <h2 className="section-title">Now Showing</h2>
+          <p className="home-subtitle">Handpicked theatrical releases near you</p>
         </div>
 
-        <div className="home-category-tabs" id="home-category-tabs">
-          {CATEGORY_TABS.map((tab) => {
-            const isActive = selectedCategory === tab.key;
-            return (
+        <div className="home-tabs-wrap">
+          <div className="home-filter-pills" role="tablist" aria-label="Filter releases">
+            {CATEGORIES.map((tab) => (
               <button
                 key={tab.key}
                 type="button"
-                className={`home-cat-tab btn ${isActive ? 'active btn-secondary' : 'btn-outline'}`}
-                onClick={() => setSelectedCategory(tab.key)}
+                className={`home-filter-pill${category === tab.key ? ' active' : ''}`}
+                onClick={() => setCategory(tab.key)}
               >
                 {tab.label}
               </button>
-            );
-          })}
-        </div>
+            ))}
+          </div>
 
-        <a href="/movies" className="view-all-btn">
-          View all movies &rarr;
-        </a>
+          <a
+            href="/movies"
+            className="home-view-all"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate('/movies');
+            }}
+          >
+            View all ({movies.length}) →
+          </a>
+        </div>
       </div>
 
-      <div className="movie-grid-carousel" id="now-showing-grid">
-        {filteredMovies.map((movie) => (
-          <div key={movie.id} className="movie-card">
-            <div className="poster-wrapper">
-              <span className="badge badge-tag tag-badge-top">
-                {movie.category ? movie.category.toUpperCase() : 'NOW SHOWING'}
-              </span>
-              <span className="movie-rating-pill">★ {movie.rating}</span>
-              <img
-                src={normalizeAssetPath(movie.poster_path)}
-                alt={movie.title}
-                className="poster-img"
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.src = FALLBACK_POSTER;
-                }}
-              />
-            </div>
-
-            <div className="card-details">
-              <div className="card-genres">
-                {Array.isArray(movie.genre) ? movie.genre.join(', ') : 'Cinema'} &bull;{' '}
-                {movie.language || 'Hindi'}
+      <div className="home-movie-grid" id="now-showing-grid">
+        {visibleMovies.map((movie) => (
+          <article key={movie.id} className="home-movie-card">
+            <a
+              href={`/movie-details?id=${movie.id}`}
+              className="home-poster-link"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate(`/movie-details?id=${movie.id}`);
+              }}
+            >
+              <div className="home-poster-box">
+                <img
+                  src={normalizeAssetPath(movie.poster_path, FALLBACK_POSTER)}
+                  alt={movie.title}
+                  className="home-poster-img"
+                  loading="lazy"
+                  onError={(e) => {
+                    if (e.currentTarget.src !== FALLBACK_POSTER) {
+                      e.currentTarget.src = FALLBACK_POSTER;
+                    }
+                  }}
+                />
+                <div className="home-poster-fade" />
+                <span className="home-card-rating">★ {movie.rating}</span>
+                {movie.category && (
+                  <span className="home-card-cat">{movie.category.toUpperCase()}</span>
+                )}
               </div>
-              <h3 className="card-title">{movie.title}</h3>
-              <a
-                className="btn btn-dark card-action-btn"
-                href={`/movie-details?id=${movie.id}`}
+            </a>
+
+            <div className="home-card-body">
+              <p className="home-card-meta">
+                {Array.isArray(movie.genre) ? movie.genre.slice(0, 2).join(' • ') : 'Cinema'} ·{' '}
+                {movie.language || 'Hindi'}
+              </p>
+              <h3 className="home-card-title">{movie.title}</h3>
+              <button
+                type="button"
+                className="btn btn-dark home-card-btn"
+                onClick={() => navigate(`/theatres?movieId=${movie.id}`)}
               >
-                More Details
-              </a>
+                Book Now
+              </button>
             </div>
-          </div>
+          </article>
         ))}
       </div>
     </section>
