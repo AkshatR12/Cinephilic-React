@@ -1,4 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { lockSeatsApi, resolveSeatMapApi } from '../api/bookingApi';
+import { getAccessToken } from '../api/httpClient';
 import { MOVIES_DATA } from '../data/moviesData';
 import { findTheatreById } from '../data/theatresData';
 import { useAuth } from '../context/AuthContext';
@@ -31,7 +33,12 @@ export default function Seats({ onSeatsInfoChange }) {
   const { searchParams, navigate } = useRouter();
   const auth = useAuth();
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const [resolvedShow, setResolvedShow] = useState(null);
+  const [occupiedSeats, setOccupiedSeats] = useState(OCCUPIED_SEATS);
+  const [seatPriceMap, setSeatPriceMap] = useState(null);
+  const [lockingSeats, setLockingSeats] = useState(false);
 
+  const showIdParam = searchParams.get('showId');
   const movieIdParam = searchParams.get('movieId') || searchParams.get('id') || '101';
   const showTime = searchParams.get('time') || '06:45 PM';
   const theatreId = searchParams.get('theatreId') || 'th-1';
@@ -43,16 +50,60 @@ export default function Seats({ onSeatsInfoChange }) {
 
   const currentTheatre = useMemo(() => findTheatreById(theatreId), [theatreId]);
 
+  const loadSeatMap = useCallback(async () => {
+    try {
+      const data = await resolveSeatMapApi({
+        showId: showIdParam,
+        movieId: movieIdParam,
+        theatreId,
+        time: showTime,
+      });
+      if (!data?.show) return;
+
+      setResolvedShow(data.show);
+      if (Array.isArray(data.seats) && data.seats.length > 0) {
+        const nextOccupied = new Set();
+        const priceLookup = {};
+        data.seats.forEach((seat) => {
+          priceLookup[seat.seatCode] = seat.price;
+          if (
+            seat.status === 'BOOKED' ||
+            (seat.status === 'LOCKED' && !seat.lockedByCurrentUser)
+          ) {
+            nextOccupied.add(seat.seatCode);
+          }
+        });
+        setOccupiedSeats(nextOccupied);
+        setSeatPriceMap(priceLookup);
+        setSelectedSeats((prev) => prev.filter((id) => !nextOccupied.has(id)));
+      }
+    } catch {
+      setResolvedShow(null);
+      setOccupiedSeats(OCCUPIED_SEATS);
+      setSeatPriceMap(null);
+    }
+  }, [showIdParam, movieIdParam, theatreId, showTime]);
+
+  useEffect(() => {
+    loadSeatMap();
+  }, [loadSeatMap]);
+
   useEffect(() => {
     onSeatsInfoChange?.({
-      movieTitle: currentMovie?.title || 'Mirzapur: The Movie',
-      theatreName: currentTheatre?.name || 'Cinephilic IMAX 4K - Grand Plaza',
-      showTime,
+      movieTitle: resolvedShow?.movieTitle || currentMovie?.title || 'Mirzapur: The Movie',
+      theatreName:
+        resolvedShow?.theatreName || currentTheatre?.name || 'Cinephilic IMAX 4K - Grand Plaza',
+      showTime: resolvedShow?.showTime || showTime,
     });
-  }, [currentMovie, currentTheatre, showTime, onSeatsInfoChange]);
+  }, [resolvedShow, currentMovie, currentTheatre, showTime, onSeatsInfoChange]);
+
+  const resolveSeatPrice = useCallback(
+    (id) => (seatPriceMap && seatPriceMap[id] != null ? seatPriceMap[id] : getSeatPrice(id)),
+    [seatPriceMap]
+  );
 
   const toggleSeat = (seatId) => {
-    if (OCCUPIED_SEATS.has(seatId)) return;
+    if (occupiedSeats.has(seatId)) return;
     setSelectedSeats((prev) => {
       if (prev.includes(seatId)) {
         return prev.filter((s) => s !== seatId);
@@ -66,11 +117,11 @@ export default function Seats({ onSeatsInfoChange }) {
   };
 
   const grandTotal = useMemo(
-    () => selectedSeats.reduce((sum, id) => sum + getSeatPrice(id), 0),
-    [selectedSeats]
+    () => selectedSeats.reduce((sum, id) => sum + resolveSeatPrice(id), 0),
+    [selectedSeats, resolveSeatPrice]
   );
 
-  const handleProceedToCheckout = () => {
+  const handleProceedToCheckout = async () => {
     if (selectedSeats.length === 0) {
       alert('Please select at least one seat to proceed.');
       return;
@@ -83,14 +134,32 @@ export default function Seats({ onSeatsInfoChange }) {
       return;
     }
 
+    const activeShowId = resolvedShow?.id || (showIdParam ? Number(showIdParam) : null);
+
+    if (activeShowId && getAccessToken()) {
+      setLockingSeats(true);
+      try {
+        await lockSeatsApi(activeShowId, selectedSeats);
+      } catch (err) {
+        alert(err.message || 'One or more selected seats are no longer available.');
+        await loadSeatMap();
+        setLockingSeats(false);
+        return;
+      }
+      setLockingSeats(false);
+    }
+
     const bookingData = {
+      showId: activeShowId,
+      screenName: resolvedShow?.screenName || 'AUDI 01 • LASER IMAX',
+      theatreLocation: resolvedShow?.theatreCity || currentTheatre?.location || '',
       movie: currentMovie,
-      showTime,
-      theatre: currentTheatre.name,
+      showTime: resolvedShow?.showTime || showTime,
+      theatre: resolvedShow?.theatreName || currentTheatre.name,
       seats: selectedSeats,
       totalAmount: grandTotal,
       bookingRef: `CNV-${Math.floor(100000 + Math.random() * 900000)}`,
-      bookingDate: new Date().toLocaleDateString(),
+      bookingDate: resolvedShow?.showDate || new Date().toLocaleDateString(),
     };
 
     localStorage.setItem('cinephilic_current_booking', JSON.stringify(bookingData));
@@ -101,7 +170,7 @@ export default function Seats({ onSeatsInfoChange }) {
     Array.from({ length: end - start + 1 }, (_, idx) => {
       const seatNum = start + idx;
       const seatId = `${row}${seatNum}`;
-      const isOccupied = OCCUPIED_SEATS.has(seatId);
+      const isOccupied = occupiedSeats.has(seatId);
       const isSelected = selectedSeats.includes(seatId);
 
       return (
@@ -139,7 +208,9 @@ export default function Seats({ onSeatsInfoChange }) {
 
         <div className="screen-wrapper">
           <div className="screen-arch" />
-          <div className="screen-text">ALL EYES THIS WAY &bull; AUDITORIUM SCREEN 1</div>
+          <div className="screen-text">
+            ALL EYES THIS WAY &bull; {(resolvedShow?.screenName || 'AUDITORIUM SCREEN 1').toUpperCase()}
+          </div>
         </div>
 
         <div className="seats-container" id="seats-container">
@@ -187,10 +258,10 @@ export default function Seats({ onSeatsInfoChange }) {
             type="button"
             id="proceed-checkout-btn"
             className="btn btn-primary proceed-checkout-btn"
-            disabled={selectedSeats.length === 0}
+            disabled={selectedSeats.length === 0 || lockingSeats}
             onClick={handleProceedToCheckout}
           >
-            Proceed to Pay &rarr;
+            {lockingSeats ? 'Reserving Seats...' : 'Proceed to Pay →'}
           </button>
         </div>
       </div>

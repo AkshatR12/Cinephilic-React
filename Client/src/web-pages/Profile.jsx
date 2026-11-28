@@ -1,31 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { cancelBookingApi, getMyBookingsApi } from '../api/bookingApi';
+import { getAccessToken } from '../api/httpClient';
+import { sendProfileOtpApi, updateProfileApi } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
 import { FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
+import { SUGGESTED_CITIES, detectGpsLocation } from '../utils/geolocation';
 import './Profile.css';
 
-const AVATAR_LIST = [
-  { id: 1, path: 'assets/images/avatars/avatar_1.png', label: 'Sunglasses Hoodie Boy' },
-  { id: 2, path: 'assets/images/avatars/avatar_2.png', label: 'Headphones Gamer Boy' },
-  { id: 3, path: 'assets/images/avatars/avatar_3.png', label: 'Winking Hoodie Boy' },
-  { id: 4, path: 'assets/images/avatars/avatar_4.png', label: 'Baseball Cap Boy' },
-  { id: 5, path: 'assets/images/avatars/avatar_5.png', label: 'Classic Glasses Boy' },
-  { id: 6, path: 'assets/images/avatars/avatar_6.png', label: 'Cute Hoodie Boy' },
-  { id: 7, path: 'assets/images/avatars/avatar_7.png', label: 'Cheerful Hoodie Boy' },
-  { id: 8, path: 'assets/images/avatars/avatar_8.png', label: 'Backpack Cap Boy' },
-  { id: 9, path: 'assets/images/avatars/avatar_9.png', label: 'Iced Coffee Glasses Boy' },
-  { id: 10, path: 'assets/images/avatars/avatar_10.png', label: 'Sunglasses Long Hair Girl' },
-  { id: 11, path: 'assets/images/avatars/avatar_11.png', label: 'Headphones Music Girl' },
-  { id: 12, path: 'assets/images/avatars/avatar_12.png', label: 'Winking Long Hair Girl' },
-  { id: 13, path: 'assets/images/avatars/avatar_13.png', label: 'Baseball Cap Girl' },
-  { id: 14, path: 'assets/images/avatars/avatar_14.png', label: 'Cute Glasses Girl' },
-  { id: 15, path: 'assets/images/avatars/avatar_15.png', label: 'Bun Hair Hoodie Girl' },
-  { id: 16, path: 'assets/images/avatars/avatar_16.png', label: 'Smiling Aesthetic Girl' },
-  { id: 17, path: 'assets/images/avatars/avatar_17.png', label: 'Blue Cap Girl' },
-  { id: 18, path: 'assets/images/avatars/avatar_18.png', label: 'Pink Hoodie Coffee Girl' },
-];
-
-const CITIES = ['Delhi NCR', 'Mumbai', 'Bengaluru', 'Chandigarh', 'Hyderabad', 'Pune'];
+const LANGUAGES = ['Hindi', 'English', 'Punjabi', 'Tamil', 'Telugu', 'Malayalam'];
+const FORMATS = ['IMAX 3D', 'Dolby Atmos', '4DX', '2D Standard'];
+const MARITAL_OPTIONS = ['Single', 'Married', 'Prefer not to say'];
 
 function readUserBookings() {
   try {
@@ -35,17 +20,24 @@ function readUserBookings() {
   }
 }
 
+function readSavedUser() {
+  try {
+    const raw = localStorage.getItem('cinephilic_user');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Profile() {
   const { navigate } = useRouter();
   const auth = useAuth();
-  const fileInputRef = useRef(null);
   const otpInputsRef = useRef([]);
 
-  const user = auth?.user || JSON.parse(localStorage.getItem('cinephilic_user') || 'null');
+  const user = auth?.user || readSavedUser();
 
   const [activeTab, setActiveTab] = useState('active');
   const [bookings, setBookings] = useState(readUserBookings);
-  const [customAvatars, setCustomAvatars] = useState([]);
 
   const [editName, setEditName] = useState(user?.name || '');
   const [editEmail, setEditEmail] = useState(user?.email || '');
@@ -55,16 +47,26 @@ export default function Profile() {
   );
   const [editGender, setEditGender] = useState(user?.gender || 'Male');
   const [editDob, setEditDob] = useState(user?.dob || '2000-01-01');
-  const [selectedAvatar, setSelectedAvatar] = useState(
-    user?.avatar || 'assets/images/avatars/avatar_1.png'
-  );
+  const [editMaritalStatus, setEditMaritalStatus] = useState(user?.maritalStatus || 'Single');
+  const [editAddressLine, setEditAddressLine] = useState(user?.addressLine || '');
+  const [editLandmark, setEditLandmark] = useState(user?.landmark || '');
+  const [editPincode, setEditPincode] = useState(user?.pincode || '');
+  const [editState, setEditState] = useState(user?.state || '');
+  const [editPrefLang, setEditPrefLang] = useState(user?.preferredLanguage || 'Hindi');
+  const [editPrefFormat, setEditPrefFormat] = useState(user?.preferredFormat || 'IMAX 3D');
+  const [editBio, setEditBio] = useState(user?.bio || '');
+
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [detectingGps, setDetectingGps] = useState(false);
+  const [profileFeedback, setProfileFeedback] = useState(null);
 
   // OTP Modal State
   const [otpModalOpen, setOtpModalOpen] = useState(false);
-  const [generatedOtp, setGeneratedOtp] = useState('492815');
+  const [generatedOtp, setGeneratedOtp] = useState('');
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
-  const [otpSeconds, setOtpSeconds] = useState(59);
+  const [otpSeconds, setOtpSeconds] = useState(300);
   const [pendingChanges, setPendingChanges] = useState(null);
+  const [otpError, setOtpError] = useState('');
 
   // Past Details & Cancel Refund Modals
   const [pastModalTicket, setPastModalTicket] = useState(null);
@@ -77,6 +79,43 @@ export default function Profile() {
   }, [user, navigate]);
 
   useEffect(() => {
+    if (!auth?.user) return;
+    setEditName(auth.user.name || '');
+    setEditEmail(auth.user.email || '');
+    setEditPhone(auth.user.phone || '');
+    if (auth.user.city) setEditCity(auth.user.city);
+    if (auth.user.gender) setEditGender(auth.user.gender);
+    if (auth.user.dob) setEditDob(auth.user.dob);
+    if (auth.user.maritalStatus) setEditMaritalStatus(auth.user.maritalStatus);
+    setEditAddressLine(auth.user.addressLine || '');
+    setEditLandmark(auth.user.landmark || '');
+    setEditPincode(auth.user.pincode || '');
+    setEditState(auth.user.state || '');
+    if (auth.user.preferredLanguage) setEditPrefLang(auth.user.preferredLanguage);
+    if (auth.user.preferredFormat) setEditPrefFormat(auth.user.preferredFormat);
+    setEditBio(auth.user.bio || '');
+  }, [auth?.user]);
+
+  useEffect(() => {
+    if (!getAccessToken()) return undefined;
+    let cancelled = false;
+
+    getMyBookingsApi()
+      .then((serverBookings) => {
+        if (cancelled || !Array.isArray(serverBookings)) return;
+        setBookings(serverBookings);
+        localStorage.setItem('cinephilic_user_bookings', JSON.stringify(serverBookings));
+      })
+      .catch(() => {
+        // Keep localStorage bookings if server is offline
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth?.user?.id]);
+
+  useEffect(() => {
     if (!otpModalOpen) return undefined;
     const timer = setInterval(() => {
       setOtpSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
@@ -85,62 +124,108 @@ export default function Profile() {
   }, [otpModalOpen]);
 
   const { activePasses, memoryPasses, cancelledPasses } = useMemo(() => {
+    const statusOf = (b) => (b?.status || '').toLowerCase();
     const active = bookings.filter(
-      (b) => b && !(b.status || '').includes('Cancelled') && !(b.status || '').includes('Completed')
+      (b) => b && !statusOf(b).includes('cancelled') && !statusOf(b).includes('completed')
     );
-    const cancelled = bookings.filter((b) => b && (b.status || '').includes('Cancelled'));
-    const memory = bookings.filter((b) => b && (b.status || '').includes('Completed'));
+    const cancelled = bookings.filter((b) => b && statusOf(b).includes('cancelled'));
+    const memory = bookings.filter((b) => b && statusOf(b).includes('completed'));
     return { activePasses: active, memoryPasses: memory, cancelledPasses: cancelled };
   }, [bookings]);
 
   if (!user) return null;
 
-  const avatarOptions = [...customAvatars, ...AVATAR_LIST];
-
-  const handleCustomAvatarUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result;
-      if (typeof dataUrl === 'string') {
-        setCustomAvatars((prev) => [
-          { id: `custom-${Date.now()}`, path: dataUrl, label: 'Custom Upload' },
-          ...prev,
-        ]);
-        setSelectedAvatar(dataUrl);
-        alert('Custom picture selected! Click "Save Profile Changes" below to apply.');
-      }
-    };
-    reader.readAsDataURL(file);
+  const handleDetectGps = async () => {
+    setProfileFeedback(null);
+    setDetectingGps(true);
+    try {
+      const loc = await detectGpsLocation();
+      if (loc.city) setEditCity(loc.city);
+      if (loc.state) setEditState(loc.state);
+      if (loc.pincode) setEditPincode(loc.pincode);
+      if (loc.landmark) setEditLandmark(loc.landmark);
+      if (loc.addressLine) setEditAddressLine(loc.addressLine);
+      setProfileFeedback({
+        type: 'success',
+        text: `GPS location detected: ${[loc.city, loc.state].filter(Boolean).join(', ') || 'Coordinates captured'}. Click "Save Profile Changes" to store it.`,
+      });
+    } catch (err) {
+      setProfileFeedback({ type: 'error', text: err.message || 'Could not detect GPS location.' });
+    } finally {
+      setDetectingGps(false);
+    }
   };
 
-  const handleProfileSubmit = (e) => {
+  const applyProfileSave = async (payload) => {
+    if (!getAccessToken()) {
+      auth?.updateUser(payload);
+      localStorage.setItem('cinephilic_location', payload.city);
+      setProfileFeedback({ type: 'success', text: 'Profile details updated locally!' });
+      return true;
+    }
+
+    const updatedUser = await updateProfileApi(payload);
+    auth?.updateUser(updatedUser);
+    if (updatedUser?.city) {
+      localStorage.setItem('cinephilic_location', updatedUser.city);
+    }
+    setProfileFeedback({ type: 'success', text: 'Profile details saved to your Cinephilic account!' });
+    return true;
+  };
+
+  const handleProfileSubmit = async (e) => {
     e.preventDefault();
-    if (!editName.trim() || !editEmail.trim() || !editPhone.trim()) {
-      alert('Please fill out all required profile fields.');
+    setProfileFeedback(null);
+
+    if (!editName.trim() || !editEmail.trim()) {
+      setProfileFeedback({ type: 'error', text: 'Full Name and Email Address are required.' });
       return;
     }
 
-    setPendingChanges({
+    const payload = {
       name: editName.trim(),
       email: editEmail.trim(),
       phone: editPhone.trim(),
       city: editCity,
       gender: editGender,
-      dob: editDob,
-      avatar: selectedAvatar,
-    });
+      dob: editDob || null,
+      maritalStatus: editMaritalStatus,
+      addressLine: editAddressLine.trim(),
+      landmark: editLandmark.trim(),
+      pincode: editPincode.trim(),
+      state: editState.trim(),
+      preferredLanguage: editPrefLang,
+      preferredFormat: editPrefFormat,
+      bio: editBio.trim(),
+      avatar: user?.avatar,
+    };
 
-    const newOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(newOtp);
-    setOtpDigits(['', '', '', '', '', '']);
-    setOtpSeconds(59);
-    setOtpModalOpen(true);
+    const emailChanged = payload.email.toLowerCase() !== (user.email || '').trim().toLowerCase();
 
-    setTimeout(() => {
-      otpInputsRef.current[0]?.focus();
-    }, 50);
+    setSavingProfile(true);
+    try {
+      if (emailChanged) {
+        setPendingChanges(payload);
+        setOtpError('');
+        setOtpDigits(['', '', '', '', '', '']);
+        if (getAccessToken()) {
+          const otpRes = await sendProfileOtpApi(payload.email);
+          setGeneratedOtp(otpRes?.demoOtp || '');
+          setOtpSeconds(otpRes?.expiresInSeconds || 300);
+        } else {
+          setGeneratedOtp(Math.floor(100000 + Math.random() * 900000).toString());
+          setOtpSeconds(59);
+        }
+        setOtpModalOpen(true);
+        setTimeout(() => otpInputsRef.current[0]?.focus(), 50);
+      } else {
+        await applyProfileSave(payload);
+      }
+    } catch (err) {
+      setProfileFeedback({ type: 'error', text: err.message || 'Could not update profile.' });
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handleOtpChange = (index, val) => {
@@ -159,38 +244,75 @@ export default function Profile() {
     }
   };
 
-  const verifyOtpCode = () => {
+  const verifyOtpCode = async () => {
     const entered = otpDigits.join('').trim();
     if (entered.length < 6) {
-      alert('Please enter all 6 digits of the OTP code.');
+      setOtpError('Please enter all 6 digits of the OTP code.');
       return;
     }
-    if (entered === generatedOtp) {
-      if (pendingChanges) {
-        auth?.updateUser(pendingChanges);
-        localStorage.setItem('cinephilic_location', pendingChanges.city);
+    if (!pendingChanges) return;
+
+    setSavingProfile(true);
+    setOtpError('');
+    try {
+      if (getAccessToken()) {
+        await applyProfileSave({ ...pendingChanges, otpCode: entered });
+        setOtpModalOpen(false);
+      } else if (entered === generatedOtp) {
+        await applyProfileSave(pendingChanges);
+        setOtpModalOpen(false);
+      } else {
+        setOtpError(`Invalid OTP code. Enter ${generatedOtp}.`);
       }
-      setOtpModalOpen(false);
-      alert('Profile details & location updated successfully!');
-    } else {
-      alert(`Invalid OTP Code. Please enter the demo code shown on screen (${generatedOtp}).`);
+    } catch (err) {
+      setOtpError(err.message || 'OTP verification failed.');
+    } finally {
+      setSavingProfile(false);
     }
   };
 
   const viewEPassConfirmation = (ticket) => {
     const payload = {
       ...ticket,
-      userName: user.name || 'User',
-      userEmail: user.email || '',
-      userPhone: user.phone || '',
+      userName: ticket.userName || user.name || 'User',
+      userEmail: ticket.userEmail || user.email || '',
+      userPhone: ticket.userPhone || user.phone || '',
     };
     localStorage.setItem('cinephilic_last_confirmed', JSON.stringify(payload));
-    navigate('/confirmation');
+    const refQuery = ticket.bookingRef
+      ? `?ref=${encodeURIComponent(ticket.bookingRef)}`
+      : '';
+    navigate(`/confirmation${refQuery}`);
   };
 
-  const cancelUserPass = (refCode) => {
+  const cancelUserPass = async (refCode) => {
     let targetAmount = 0;
     let targetMovie = 'Movie Pass';
+
+    if (getAccessToken()) {
+      try {
+        const res = await cancelBookingApi(refCode);
+        targetAmount = Number(res?.refundAmount || 0);
+        targetMovie = res?.movieTitle || 'Movie Pass';
+
+        const updated = bookings.map((b) =>
+          b && (b.bookingRef === refCode || b.id === refCode)
+            ? { ...b, status: 'CANCELLED' }
+            : b
+        );
+        setBookings(updated);
+        localStorage.setItem('cinephilic_user_bookings', JSON.stringify(updated));
+
+        if (res?.updatedWalletBalance != null) {
+          auth?.updateUser({ walletBalance: res.updatedWalletBalance });
+        }
+        setCancelModalInfo({ refCode, movieTitle: targetMovie, amount: targetAmount });
+        return;
+      } catch (err) {
+        alert(err.message || 'Unable to cancel booking.');
+        return;
+      }
+    }
 
     const updated = bookings.map((b) => {
       if (b && (b.bookingRef === refCode || b.id === refCode)) {
@@ -218,10 +340,10 @@ export default function Profile() {
 
   const renderPassCards = (passes, canCancel) =>
     passes.map((b, idx) => {
-      const isCancelled = (b.status || '').includes('Cancelled');
+      const isCancelled = (b.status || '').toLowerCase().includes('cancelled');
       const movieTitle = b.movie?.title || b.movieTitle || 'Movie Pass';
       const posterPath = normalizeAssetPath(
-        b.movie?.poster_path || b.poster || 'attributes/posters/mirzapur.jpg',
+        b.movie?.poster_path || b.moviePoster || b.poster || 'attributes/posters/mirzapur.jpg',
         FALLBACK_POSTER
       );
       const theatreName = b.theatre || b.theatreName || 'Cinephilic IMAX 4K';
@@ -315,37 +437,16 @@ export default function Profile() {
               className="dashboard-avatar-img"
             />
             <span className="status-indicator-dot" title="Active Cinephile Online" />
-            <button
-              type="button"
-              className="change-avatar-floating-btn"
-              onClick={() => setActiveTab('security')}
-              title="Change Avatar"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-            </button>
           </div>
 
           <div className="dashboard-info-details">
             <div className="user-name-title-row">
               <h2 id="user-name">{(user.name || 'User').toUpperCase()}</h2>
-              <span className="rank-pill">CINEPHILE MEMBER</span>
             </div>
             <p id="user-email" className="user-email-text">
               <span>{user.email || ''}</span>
               {user.phone ? ` • ${user.phone}` : ''}
             </p>
-            <div className="badges-row">
-              <span className="badge badge-gold" id="user-badge">
-                VIP CINEPHILE MEMBER &bull; Joined {user.joined || '2026'}
-              </span>
-              <span className="badge badge-red" id="user-location-badge">
-                {user.city || localStorage.getItem('cinephilic_location') || 'Delhi NCR'}
-              </span>
-              <span className="badge badge-purple">IMAX &amp; Sci-Fi Squad</span>
-            </div>
           </div>
         </div>
 
@@ -410,7 +511,7 @@ export default function Profile() {
           className={`dash-tab-btn${activeTab === 'security' ? ' active' : ''}`}
           onClick={() => setActiveTab('security')}
         >
-          Edit Profile &amp; Avatars
+          Edit Profile
         </button>
       </div>
 
@@ -494,163 +595,252 @@ export default function Profile() {
           <div className="customize-profile-container">
             <div className="customize-title-block">
               <span className="sub-header-red">CUSTOMIZE YOUR PROFILE</span>
-              <h2 className="main-header-title">EDIT PROFILE &amp; AVATAR</h2>
+              <h2 className="main-header-title">EDIT PROFILE</h2>
             </div>
 
             <div className="edit-profile-card">
-              <div className="avatar-chooser-box">
-                <div className="chooser-label">Choose Avatar or Upload Custom Picture:</div>
-
-                <div className="active-avatar-bar">
-                  <div className="active-avatar-square-frame">
-                    <img
-                      id="edit-avatar-preview-img"
-                      src={normalizeAssetPath(selectedAvatar, '/assets/images/avatars/avatar_1.png')}
-                      alt="Active Avatar"
-                    />
-                  </div>
-                  <div>
-                    <div className="active-avatar-heading">Active Profile Picture</div>
-                    <div className="active-avatar-subtext">
-                      Choose from presets below or upload from phone/pc folder.
-                    </div>
-                  </div>
+              {profileFeedback && (
+                <div className={`profile-feedback ${profileFeedback.type}`} role="alert">
+                  {profileFeedback.text}
                 </div>
-
-                <div className="preset-avatars-row" id="avatars-grid-container">
-                  {avatarOptions.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`avatar-option-card${
-                        item.path === selectedAvatar ? ' selected' : ''
-                      }`}
-                      onClick={() => setSelectedAvatar(item.path)}
-                      title={item.label}
-                    >
-                      <img
-                        src={normalizeAssetPath(item.path, '/assets/images/avatars/avatar_1.png')}
-                        alt={item.label}
-                      />
-                    </div>
-                  ))}
-                </div>
-
-                <div className="custom-upload-wrapper">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    id="custom-avatar-upload-input"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={handleCustomAvatarUpload}
-                  />
-                  <button
-                    type="button"
-                    className="btn-custom-upload"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <span className="upload-icon">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                        <polyline points="17 8 12 3 7 8" />
-                        <line x1="12" y1="3" x2="12" y2="15" />
-                      </svg>
-                    </span>
-                    <span className="upload-text">
-                      Choose Picture from Phone / Computer Folder
-                    </span>
-                  </button>
-                </div>
-              </div>
+              )}
 
               <form id="profile-custom-form" onSubmit={handleProfileSubmit} className="profile-inputs-form">
-                <div className="form-group-custom">
-                  <label htmlFor="edit-user-name">Full Name</label>
-                  <input
-                    type="text"
-                    id="edit-user-name"
-                    className="form-input-custom"
-                    placeholder="Your Name"
-                    required
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                  />
-                </div>
+                <div className="profile-form-section">
+                  <h4 className="profile-section-heading">Personal Details</h4>
 
-                <div className="form-group-custom">
-                  <label htmlFor="edit-user-email">Official Gmail / Email</label>
-                  <input
-                    type="email"
-                    id="edit-user-email"
-                    className="form-input-custom"
-                    placeholder="name@gmail.com"
-                    required
-                    value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                  />
-                  <div className="input-helper-note">
-                    Updating email triggers 6-digit OTP confirmation to your Gmail.
-                  </div>
-                </div>
+                  <div className="form-row-two-col">
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-name">Full Name</label>
+                      <input
+                        type="text"
+                        id="edit-user-name"
+                        className="form-input-custom"
+                        placeholder="Your Name"
+                        required
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                      />
+                    </div>
 
-                <div className="form-group-custom">
-                  <label htmlFor="edit-user-phone">Phone Number (WhatsApp / Mobile)</label>
-                  <input
-                    type="tel"
-                    id="edit-user-phone"
-                    className="form-input-custom"
-                    placeholder="+919876543210"
-                    required
-                    value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-row-two-col">
-                  <div className="form-group-custom">
-                    <label htmlFor="edit-user-city">Preferred City / Location</label>
-                    <select
-                      id="edit-user-city"
-                      className="form-input-custom form-select-custom"
-                      value={editCity}
-                      onChange={(e) => setEditCity(e.target.value)}
-                    >
-                      {CITIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-phone">Mobile / WhatsApp Number</label>
+                      <input
+                        type="tel"
+                        id="edit-user-phone"
+                        className="form-input-custom"
+                        placeholder="+91 98765 43210"
+                        value={editPhone}
+                        onChange={(e) => setEditPhone(e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   <div className="form-group-custom">
-                    <label htmlFor="edit-user-gender">Gender</label>
-                    <select
-                      id="edit-user-gender"
-                      className="form-input-custom form-select-custom"
-                      value={editGender}
-                      onChange={(e) => setEditGender(e.target.value)}
-                    >
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other / Secret</option>
-                    </select>
+                    <label htmlFor="edit-user-email">Email Address</label>
+                    <input
+                      type="email"
+                      id="edit-user-email"
+                      className="form-input-custom"
+                      placeholder="name@gmail.com"
+                      required
+                      value={editEmail}
+                      onChange={(e) => setEditEmail(e.target.value)}
+                    />
+                    <div className="input-helper-note">
+                      Changing your email triggers 6-digit OTP confirmation; other fields save immediately.
+                    </div>
+                  </div>
+
+                  <div className="form-row-three-col">
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-dob">Birthday (DOB)</label>
+                      <input
+                        type="date"
+                        id="edit-user-dob"
+                        className="form-input-custom"
+                        value={editDob}
+                        onChange={(e) => setEditDob(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-gender">Identity (Gender)</label>
+                      <select
+                        id="edit-user-gender"
+                        className="form-input-custom form-select-custom"
+                        value={editGender}
+                        onChange={(e) => setEditGender(e.target.value)}
+                      >
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other / Prefer not to say</option>
+                      </select>
+                    </div>
+
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-marital">Marital Status</label>
+                      <select
+                        id="edit-user-marital"
+                        className="form-input-custom form-select-custom"
+                        value={editMaritalStatus}
+                        onChange={(e) => setEditMaritalStatus(e.target.value)}
+                      >
+                        {MARITAL_OPTIONS.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="form-group-custom">
+                    <label htmlFor="edit-user-bio">About Me / Cine Bio (Optional)</label>
+                    <input
+                      type="text"
+                      id="edit-user-bio"
+                      className="form-input-custom"
+                      placeholder="e.g. Weekend IMAX regular & sci-fi fan"
+                      maxLength={300}
+                      value={editBio}
+                      onChange={(e) => setEditBio(e.target.value)}
+                    />
                   </div>
                 </div>
 
-                <div className="form-group-custom">
-                  <label htmlFor="edit-user-dob">Date of Birth (DOB)</label>
-                  <input
-                    type="date"
-                    id="edit-user-dob"
-                    className="form-input-custom"
-                    value={editDob}
-                    onChange={(e) => setEditDob(e.target.value)}
-                  />
+                <div className="profile-form-section">
+                  <div className="profile-section-header-row">
+                    <h4 className="profile-section-heading">Address (Optional)</h4>
+                    <button
+                      type="button"
+                      className="btn-gps-detect"
+                      disabled={detectingGps}
+                      onClick={handleDetectGps}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                        <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z" />
+                        <circle cx="12" cy="11" r="2.2" />
+                      </svg>
+                      {detectingGps ? 'Detecting GPS...' : 'Detect via GPS'}
+                    </button>
+                  </div>
+
+                  <div className="form-group-custom">
+                    <label htmlFor="edit-user-address">Address Line / Street</label>
+                    <input
+                      type="text"
+                      id="edit-user-address"
+                      className="form-input-custom"
+                      placeholder="House / Flat No., Building, Street"
+                      value={editAddressLine}
+                      onChange={(e) => setEditAddressLine(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-row-two-col">
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-landmark">Landmark</label>
+                      <input
+                        type="text"
+                        id="edit-user-landmark"
+                        className="form-input-custom"
+                        placeholder="Near Metro / Mall"
+                        value={editLandmark}
+                        onChange={(e) => setEditLandmark(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-pincode">Area Pincode</label>
+                      <input
+                        type="text"
+                        id="edit-user-pincode"
+                        className="form-input-custom"
+                        placeholder="e.g. 110001"
+                        maxLength={12}
+                        value={editPincode}
+                        onChange={(e) => setEditPincode(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-row-two-col">
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-city">Town / City</label>
+                      <input
+                        type="text"
+                        id="edit-user-city"
+                        list="cinephilic-city-suggestions"
+                        className="form-input-custom"
+                        placeholder="Enter your city or use GPS"
+                        value={editCity}
+                        onChange={(e) => setEditCity(e.target.value)}
+                      />
+                      <datalist id="cinephilic-city-suggestions">
+                        {SUGGESTED_CITIES.map((c) => (
+                          <option key={c} value={c} />
+                        ))}
+                      </datalist>
+                    </div>
+
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-state">State</label>
+                      <input
+                        type="text"
+                        id="edit-user-state"
+                        className="form-input-custom"
+                        placeholder="e.g. Delhi / Maharashtra"
+                        value={editState}
+                        onChange={(e) => setEditState(e.target.value)}
+                      />
+                    </div>
+                  </div>
                 </div>
 
-                <button type="submit" className="btn btn-primary save-profile-cta-btn">
-                  Save Profile Changes
+                <div className="profile-form-section">
+                  <h4 className="profile-section-heading">Cinema Preferences</h4>
+                  <div className="form-row-two-col">
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-lang">Preferred Language</label>
+                      <select
+                        id="edit-user-lang"
+                        className="form-input-custom form-select-custom"
+                        value={editPrefLang}
+                        onChange={(e) => setEditPrefLang(e.target.value)}
+                      >
+                        {LANGUAGES.map((lang) => (
+                          <option key={lang} value={lang}>
+                            {lang}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="form-group-custom">
+                      <label htmlFor="edit-user-format">Preferred Format</label>
+                      <select
+                        id="edit-user-format"
+                        className="form-input-custom form-select-custom"
+                        value={editPrefFormat}
+                        onChange={(e) => setEditPrefFormat(e.target.value)}
+                      >
+                        {FORMATS.map((fmt) => (
+                          <option key={fmt} value={fmt}>
+                            {fmt}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="btn btn-primary save-profile-cta-btn"
+                >
+                  {savingProfile ? 'Saving Changes...' : 'Save Profile Changes'}
                 </button>
               </form>
             </div>
@@ -680,12 +870,20 @@ export default function Profile() {
               </strong>
             </p>
 
-            <div className="simulated-otp-banner">
-              Demo Verification OTP Code:{' '}
-              <span id="simulated-otp-code" style={{ letterSpacing: '2px' }}>
-                {generatedOtp}
-              </span>
-            </div>
+            {generatedOtp && (
+              <div className="simulated-otp-banner">
+                Demo Verification OTP Code:{' '}
+                <span id="simulated-otp-code" style={{ letterSpacing: '2px' }}>
+                  {generatedOtp}
+                </span>
+              </div>
+            )}
+
+            {otpError && (
+              <div className="profile-feedback error" role="alert">
+                {otpError}
+              </div>
+            )}
 
             <div className="otp-inputs-row" id="otp-inputs-container">
               {otpDigits.map((digit, idx) => (
@@ -743,8 +941,8 @@ export default function Profile() {
               <img
                 src={normalizeAssetPath(
                   pastModalTicket.movie?.poster_path ||
-                    pastModalTicket.poster ||
-                    'attributes/posters/mirzapur.jpg',
+                  pastModalTicket.poster ||
+                  'attributes/posters/mirzapur.jpg',
                   FALLBACK_POSTER
                 )}
                 alt="Poster"
