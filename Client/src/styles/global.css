@@ -132,17 +132,6 @@ main {
   border: 1px solid rgba(255, 42, 95, 0.35);
 }
 
-.badge-tag {
-  background: var(--accent-red);
-  color: #fff;
-  font-size: 0.68rem;
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
 .section-title {
   font-size: 1.6rem;
   font-weight: 800;

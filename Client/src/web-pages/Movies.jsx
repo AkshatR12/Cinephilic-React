@@ -229,7 +229,7 @@ export default function Movies() {
 
             return (
               <div key={m.id} className="movie-card">
-                <a href={`/movie-details?id=${m.id}`} className="movie-poster-wrap">
+                <a href={`/theatres?movieId=${m.id}`} className="movie-poster-wrap">
                   <img
                     src={normalizeAssetPath(m.poster_path)}
                     alt={m.title}
@@ -248,7 +248,7 @@ export default function Movies() {
 
                 <div className="movie-card-info">
                   <div className="movie-card-genres">{genresText}</div>
-                  <a href={`/movie-details?id=${m.id}`} className="movie-card-title">
+                  <a href={`/theatres?movieId=${m.id}`} className="movie-card-title">
                     {m.title}
                   </a>
                   <div className="movie-card-meta-row">

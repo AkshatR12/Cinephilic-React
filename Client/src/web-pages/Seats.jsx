@@ -37,6 +37,7 @@ export default function Seats({ onSeatsInfoChange }) {
   const [occupiedSeats, setOccupiedSeats] = useState(OCCUPIED_SEATS);
   const [seatPriceMap, setSeatPriceMap] = useState(null);
   const [lockingSeats, setLockingSeats] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
 
   const showIdParam = searchParams.get('showId');
   const movieIdParam = searchParams.get('movieId') || searchParams.get('id') || '101';
@@ -89,6 +90,19 @@ export default function Seats({ onSeatsInfoChange }) {
   }, [loadSeatMap]);
 
   useEffect(() => {
+    if (!loginModalOpen) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setLoginModalOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [loginModalOpen]);
+
+  useEffect(() => {
     onSeatsInfoChange?.({
       movieTitle: resolvedShow?.movieTitle || currentMovie?.title || 'Mirzapur: The Movie',
       theatreName:
@@ -129,8 +143,7 @@ export default function Seats({ onSeatsInfoChange }) {
 
     const user = auth?.user || JSON.parse(localStorage.getItem('cinephilic_user') || 'null');
     if (!user) {
-      alert('Please sign in to proceed with your booking.');
-      navigate('/auth?mode=login');
+      setLoginModalOpen(true);
       return;
     }
 
@@ -265,6 +278,44 @@ export default function Seats({ onSeatsInfoChange }) {
           </button>
         </div>
       </div>
+
+      {loginModalOpen && (
+        <div
+          className="login-required-overlay"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setLoginModalOpen(false);
+          }}
+        >
+          <section
+            className="login-required-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="login-required-title"
+            aria-describedby="login-required-message"
+          >
+            <h2 id="login-required-title">Sign in Required</h2>
+            <p id="login-required-message">
+              Please sign in to proceed with your booking.
+            </p>
+            <div className="login-required-actions">
+              <button
+                type="button"
+                className="login-required-sign-in"
+                onClick={() => navigate('/auth?mode=login')}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className="login-required-cancel"
+                onClick={() => setLoginModalOpen(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </>
   );
 }

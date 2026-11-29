@@ -28,31 +28,14 @@ export const routesConfig = [
 export default function AppRoutes({ onSeatsInfoChange }) {
   const { pathname } = useRouter();
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const route = routesConfig.find((item) => item.path === cleanPath);
 
-  switch (cleanPath) {
-    case '/':
-      return <Home />;
-    case '/movies':
-      return <Movies />;
-    case '/movie-details':
-      return <MovieDetails />;
-    case '/theatres':
-      return <Theatres />;
-    case '/shows':
-      return <Shows />;
-    case '/seats':
-      return <Seats onSeatsInfoChange={onSeatsInfoChange} />;
-    case '/checkout':
-      return <Checkout />;
-    case '/confirmation':
-      return <Confirmation />;
-    case '/auth':
-      return <Auth />;
-    case '/profile':
-      return <Profile />;
-    case '/info':
-      return <Info />;
-    default:
-      return <Home />;
-  }
+  if (!route) return <Home />;
+
+  const Page = route.component;
+  return route.path === '/seats' ? (
+    <Page onSeatsInfoChange={onSeatsInfoChange} />
+  ) : (
+    <Page />
+  );
 }

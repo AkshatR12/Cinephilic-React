@@ -59,11 +59,11 @@ export default function NowShowingGrid({ movies = [] }) {
         {visibleMovies.map((movie) => (
           <article key={movie.id} className="home-movie-card">
             <a
-              href={`/movie-details?id=${movie.id}`}
+              href={`/theatres?movieId=${movie.id}`}
               className="home-poster-link"
               onClick={(e) => {
                 e.preventDefault();
-                navigate(`/movie-details?id=${movie.id}`);
+                navigate(`/theatres?movieId=${movie.id}`);
               }}
             >
               <div className="home-poster-box">

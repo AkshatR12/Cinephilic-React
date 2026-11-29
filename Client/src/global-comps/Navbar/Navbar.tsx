@@ -34,7 +34,6 @@ interface NavLinkItem {
 const NAV_LINKS: NavLinkItem[] = [
   { label: 'Home', path: '/' },
   { label: 'Movies', path: '/movies' },
-  { label: 'Theatres', path: '/theatres' },
   { label: 'Help & Info', path: '/info' },
   { label: 'Dashboard', path: '/profile' },
 ];
@@ -215,22 +214,13 @@ export default function Navbar({
                   </button>
                 </>
               ) : (
-                <>
-                  <a
-                    href="/auth?mode=login"
-                    className="btn btn-secondary"
-                    onClick={(e) => handleLinkClick(e, '/auth?mode=login')}
-                  >
-                    Sign In
-                  </a>
-                  <a
-                    href="/auth?mode=register"
-                    className="btn btn-primary"
-                    onClick={(e) => handleLinkClick(e, '/auth?mode=register')}
-                  >
-                    Sign Up
-                  </a>
-                </>
+                <a
+                  href="/auth?mode=login"
+                  className="btn btn-secondary"
+                  onClick={(e) => handleLinkClick(e, '/auth?mode=login')}
+                >
+                  Sign In
+                </a>
               )}
 
               <button
