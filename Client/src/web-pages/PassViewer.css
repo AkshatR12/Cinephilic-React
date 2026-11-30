@@ -1,0 +1,439 @@
+/* Dedicated Scanned QR Pass Page (Mobile-Friendly White Paper Pass) */
+.pass-viewer-shell {
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  background: radial-gradient(circle at top, #171d35 0%, #080911 72%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.pass-mobile-ticket {
+  width: 100%;
+  max-width: 540px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72);
+}
+
+.pass-mobile-head {
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #f82e5c 0%, #d81b48 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pass-head-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.pass-head-star {
+  color: #fde047;
+}
+
+.pass-head-status {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.pass-head-status.is-confirmed {
+  background: #ffffff;
+  color: #15803d;
+}
+
+.pass-head-status.is-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.pass-mobile-movie {
+  padding: 20px 20px 14px;
+  display: grid;
+  grid-template-columns: 98px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.pass-mobile-poster {
+  width: 98px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.16);
+}
+
+.pass-pills-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.pass-pill-cert {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.pass-pill-fmt {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.pass-pill-runtime {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.pass-mobile-title {
+  margin: 0 0 8px;
+  font-size: 1.42rem;
+  font-weight: 800;
+  line-height: 1.18;
+  color: #0f172a;
+}
+
+.pass-genre-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.pass-genre-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.pass-lang-line {
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.pass-lang-line strong {
+  color: #0f172a;
+}
+
+.pass-movie-synopsis {
+  margin: 0 20px 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+/* Horizontal Perforated Cutout Seam */
+.pass-paper-divider {
+  position: relative;
+  height: 24px;
+  display: flex;
+  align-items: center;
+}
+
+.pass-dash-rule {
+  width: 100%;
+  border-top: 2px dashed #cbd5e1;
+}
+
+.pass-notch {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #0d111e;
+}
+
+.pass-notch.left {
+  left: -12px;
+}
+
+.pass-notch.right {
+  right: -12px;
+}
+
+.pass-venue-section {
+  padding: 12px 20px 16px;
+}
+
+.pass-venue-box {
+  margin-bottom: 14px;
+}
+
+.pass-k {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.pass-venue-name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.pass-venue-place {
+  display: block;
+  font-size: 0.8rem;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.pass-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pass-detail-cell {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 9px 11px;
+}
+
+.pass-v {
+  display: block;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pass-v.is-red {
+  color: #e11d48;
+  font-weight: 800;
+}
+
+.pass-v.is-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #0f172a;
+}
+
+.pass-seats-section {
+  margin: 0 20px 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.pass-seats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.pass-admit-pill {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #be123c;
+  background: #ffffff;
+  border: 1px solid #fda4af;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.pass-seats-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pass-seat-chip {
+  padding: 4px 11px;
+  border-radius: 7px;
+  background: #ffffff;
+  border: 1.5px solid #e11d48;
+  color: #be123c;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.pass-receipt-section {
+  padding: 12px 20px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pass-receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.82rem;
+  color: #475569;
+}
+
+.pass-receipt-row strong {
+  color: #0f172a;
+}
+
+.pass-receipt-row.is-total {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.96rem;
+  color: #0f172a;
+}
+
+.pass-receipt-row.is-total strong {
+  font-size: 1.25rem;
+  color: #e11d48;
+}
+
+.pass-mobile-foot {
+  padding: 16px 20px 20px;
+  background: #ffffff;
+  border-top: 1.5px dashed #cbd5e1;
+  text-align: center;
+}
+
+.pass-barcode-bars {
+  height: 26px;
+  width: 100%;
+  margin: 0 auto 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    #0f172a 0px,
+    #0f172a 2px,
+    transparent 2px,
+    transparent 5px,
+    #0f172a 5px,
+    #0f172a 9px,
+    transparent 9px,
+    transparent 11px
+  );
+}
+
+.pass-barcode-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #64748b;
+  margin-bottom: 14px;
+}
+
+.pass-foot-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pass-btn-outline {
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pass-cta-btn {
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: none;
+  background: #e11d48;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.pass-empty-card {
+  width: 100%;
+  max-width: 440px;
+  margin-top: 40px;
+  padding: 30px 24px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.pass-brand-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fff1f2;
+  color: #e11d48;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+
+.pass-empty-card h1 {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.pass-empty-card p {
+  font-size: 0.88rem;
+  color: #475569;
+  margin-bottom: 18px;
+}
+
+@media print {
+  .pass-viewer-shell {
+    background: #ffffff !important;
+    padding: 0;
+  }
+
+  .pass-mobile-ticket {
+    box-shadow: none;
+    border: 1px solid #cbd5e1;
+  }
+
+  .pass-notch,
+  .no-print {
+    display: none !important;
+  }
+}

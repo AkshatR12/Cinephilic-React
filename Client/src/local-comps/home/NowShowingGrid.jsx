@@ -59,11 +59,11 @@ export default function NowShowingGrid({ movies = [] }) {
         {visibleMovies.map((movie) => (
           <article key={movie.id} className="home-movie-card">
             <a
-              href={`/theatres?movieId=${movie.id}`}
+              href={`/movie-details?id=${movie.id}`}
               className="home-poster-link"
               onClick={(e) => {
                 e.preventDefault();
-                navigate(`/theatres?movieId=${movie.id}`);
+                navigate(`/movie-details?id=${movie.id}`);
               }}
             >
               <div className="home-poster-box">
@@ -71,7 +71,6 @@ export default function NowShowingGrid({ movies = [] }) {
                   src={normalizeAssetPath(movie.poster_path, FALLBACK_POSTER)}
                   alt={movie.title}
                   className="home-poster-img"
-                  loading="lazy"
                   onError={(e) => {
                     if (e.currentTarget.src !== FALLBACK_POSTER) {
                       e.currentTarget.src = FALLBACK_POSTER;

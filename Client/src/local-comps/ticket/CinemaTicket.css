@@ -1,469 +1,546 @@
-.cine-ticket-shell {
-  max-width: 980px;
-  margin: 0 auto 30px;
+/* Authentic White Paper Cinema Boarding-Pass Ticket */
+.cine-pass-wrapper {
+  max-width: 940px;
+  margin: 26px auto 28px;
 }
 
-.cine-ticket-card {
+.cine-pass-card {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 28px 300px;
-  background: linear-gradient(145deg, rgba(20, 25, 42, 0.98) 0%, rgba(11, 14, 24, 0.99) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  border-radius: 22px;
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), 0 0 38px rgba(255, 42, 95, 0.14);
+  box-shadow:
+    0 26px 65px rgba(0, 0, 0, 0.65),
+    0 4px 18px rgba(0, 0, 0, 0.28);
 }
 
-.cine-ticket-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 12% 8%, rgba(255, 42, 95, 0.16), transparent 40%),
-    radial-gradient(circle at 90% 90%, rgba(255, 193, 7, 0.11), transparent 36%);
-  pointer-events: none;
-}
-
-.cine-ticket-main {
-  position: relative;
-  z-index: 1;
-  padding: 26px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.cine-ticket-header {
+/* Top Signature Crimson Ticket Header */
+.cine-pass-ribbon {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.cine-ticket-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.cine-brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #ff2a5f, #ff6b3d);
-  color: #fff;
-  font-size: 16px;
-  box-shadow: 0 6px 18px rgba(255, 42, 95, 0.45);
-}
-
-.cine-brand-name {
-  font-family: var(--font-heading, 'Outfit', sans-serif);
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
+  flex-wrap: wrap;
+  padding: 12px 26px;
+  background: linear-gradient(135deg, #f82e5c 0%, #d81b48 100%);
   color: #ffffff;
 }
 
-.cine-brand-sub {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #9ba3b8;
-}
-
-.cine-ticket-status-group {
+.cine-pass-brand {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-}
-
-.cine-server-pill {
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #ffd54f;
-  background: rgba(255, 193, 7, 0.12);
-  border: 1px solid rgba(255, 193, 7, 0.35);
+  letter-spacing: 0.11em;
+  color: #ffffff;
 }
 
-.cine-status-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
+.cine-pass-star {
+  color: #fde047;
+  font-size: 0.95rem;
 }
 
-.cine-status-pill.is-confirmed {
-  color: #34d399;
-  background: rgba(16, 185, 129, 0.14);
-  border: 1px solid rgba(52, 211, 153, 0.38);
+.cine-pass-sep {
+  color: rgba(255, 255, 255, 0.55);
 }
 
-.cine-status-pill.is-cancelled {
-  color: #ff6b8b;
-  background: rgba(255, 42, 95, 0.14);
-  border: 1px solid rgba(255, 42, 95, 0.38);
+.cine-pass-admit {
+  color: #fff7ed;
 }
 
-.cine-movie-hero {
-  display: grid;
-  grid-template-columns: 94px 1fr;
-  gap: 18px;
+.cine-pass-badges {
+  display: flex;
   align-items: center;
+  gap: 8px;
 }
 
-.cine-movie-poster {
-  width: 94px;
-  height: 136px;
+.cine-pass-verified {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.36);
+}
+
+.cine-pass-status {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+}
+
+.cine-pass-status.is-confirmed {
+  color: #15803d;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.cine-pass-status.is-cancelled {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+/* Two-Part Perforated White Ticket Grid */
+.cine-pass-grid {
+  display: grid;
+  grid-template-columns: 1fr 28px 258px;
+}
+
+.cine-pass-main {
+  padding: 24px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+}
+
+.cine-pass-movie-row {
+  display: grid;
+  grid-template-columns: 108px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.cine-pass-poster-box {
+  width: 108px;
+  aspect-ratio: 2 / 3;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.18);
+  background: #f1f5f9;
+}
+
+.cine-pass-poster {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
+  display: block;
 }
 
-.cine-format-row {
+.cine-pass-movie-info {
+  text-align: left;
+}
+
+.cine-pass-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.cine-pass-cert {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.cine-pass-tag {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #be123c;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+}
+
+.cine-pass-meta-txt {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.cine-pass-title {
+  margin: 0 0 4px;
+  font-size: clamp(1.3rem, 2.3vw, 1.75rem);
+  font-weight: 800;
+  line-height: 1.16;
+  color: #0f172a;
+}
+
+.cine-pass-cinema {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 2px;
+}
+
+.cine-pass-loc {
+  font-size: 0.79rem;
+  color: #64748b;
+  margin-bottom: 13px;
+}
+
+.cine-pass-schedule {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cine-sched-item {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.cine-field-k {
+  display: block;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  color: #64748b;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+
+.cine-field-v {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cine-field-v.is-accent {
+  color: #e11d48;
+  font-weight: 800;
+}
+
+/* Reserved Seats & Guest Strip */
+.cine-pass-seats-strip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.cine-pass-seats-col {
+  text-align: left;
+  min-width: 0;
+}
+
+.cine-pass-seats-list {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-top: 3px;
 }
 
-.cine-format-tag {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 10px;
+.cine-pass-seat-chip {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: rgba(255, 42, 95, 0.16);
-  color: #ff658c;
-  border: 1px solid rgba(255, 42, 95, 0.35);
+  letter-spacing: 0.03em;
+  color: #b91c1c;
+  background: #fff1f2;
+  border: 1px solid #fda4af;
 }
 
-.cine-meta-pill {
-  padding: 3px 9px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #cbd5e1;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.cine-pass-guest {
+  text-align: right;
+  padding-left: 16px;
+  border-left: 1px dashed #cbd5e1;
 }
 
-.cine-movie-title {
-  margin: 0 0 6px;
-  font-family: var(--font-heading, 'Outfit', sans-serif);
-  font-size: clamp(1.35rem, 2.6vw, 1.85rem);
-  font-weight: 900;
-  line-height: 1.15;
-  color: #ffffff;
-}
-
-.cine-theatre-name {
-  margin: 0 0 2px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #f1f5f9;
-}
-
-.cine-theatre-sub {
-  margin: 0;
-  font-size: 12.5px;
-  color: #9ca3af;
-}
-
-.cine-details-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.cine-detail-tile {
-  padding: 11px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.cine-tile-label {
+.cine-pass-guest-name {
   display: block;
-  font-size: 10px;
+  font-size: 0.86rem;
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8b93a7;
-  margin-bottom: 4px;
+  color: #0f172a;
 }
 
-.cine-tile-value {
+.cine-pass-guest-email {
   display: block;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #ffffff;
-  word-break: break-word;
+  font-size: 0.74rem;
+  color: #64748b;
 }
 
-.cine-tile-value.is-gold {
-  color: #ffc107;
-}
-
-.cine-seats-bar {
-  padding: 13px 15px;
-  border-radius: 14px;
-  background: rgba(8, 9, 17, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.cine-seats-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
-}
-
-.cine-passenger-email {
-  font-size: 12px;
-  color: #9ca3af;
-}
-
-.cine-seat-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.cine-seat-chip {
-  padding: 5px 11px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: #ffd54f;
-  background: rgba(255, 193, 7, 0.14);
-  border: 1px solid rgba(255, 193, 7, 0.38);
-}
-
-.cine-fare-strip {
+/* Receipt Fare Footer */
+.cine-pass-fare-row {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
   padding-top: 12px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.13);
+  border-top: 1.5px dashed #cbd5e1;
 }
 
-.cine-fare-breakdown {
+.cine-pass-fare-items {
   display: flex;
   flex-wrap: wrap;
   gap: 14px;
-  font-size: 12.5px;
-  color: #9ba3b8;
+  font-size: 0.8rem;
+  color: #64748b;
 }
 
-.cine-fare-breakdown strong {
-  color: #f8fafc;
+.cine-pass-fare-items strong {
+  color: #0f172a;
 }
 
-.cine-fare-breakdown .is-discount strong {
-  color: #34d399;
+.cine-pass-fare-items .is-promo strong {
+  color: #16a34a;
 }
 
-.cine-total-paid {
+.cine-pass-total-box {
   text-align: right;
 }
 
-.cine-total-amount {
-  font-family: var(--font-heading, 'Outfit', sans-serif);
-  font-size: 1.75rem;
+.cine-pass-total-amt {
+  font-size: 1.6rem;
   font-weight: 900;
   line-height: 1;
-  color: #ffc107;
+  color: #0f172a;
 }
 
-.cine-ticket-perforation {
+/* Paper Perforation Spine & Punched Cutout Notches */
+.cine-pass-perforation {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: linear-gradient(90deg, #ffffff 50%, #f8fafc 50%);
 }
 
-.cine-perf-line {
+.cine-tear-dots {
   width: 0;
-  height: calc(100% - 48px);
-  border-left: 2px dashed rgba(255, 255, 255, 0.16);
+  height: calc(100% - 36px);
+  border-left: 2px dashed #cbd5e1;
 }
 
-.cine-notch {
+.cine-punch {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--bg-dark, #080911);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
-.cine-notch-top {
-  top: -13px;
+.cine-punch-top {
+  top: -15px;
 }
 
-.cine-notch-bottom {
-  bottom: -13px;
+.cine-punch-bottom {
+  bottom: -15px;
 }
 
-.cine-ticket-stub {
-  position: relative;
-  z-index: 1;
-  padding: 24px 22px;
-  background: rgba(7, 9, 16, 0.72);
+/* Right Tear-Off Gate Stub */
+.cine-pass-stub {
+  padding: 22px 18px;
+  background: #f8fafc;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   text-align: center;
-  gap: 14px;
 }
 
-.cine-stub-kicker {
+.cine-stub-label {
   display: block;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #9ba3b8;
-  margin-bottom: 4px;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+  color: #64748b;
+  margin-bottom: 3px;
 }
 
-.cine-booking-ref {
+.cine-stub-ref {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 900;
-  letter-spacing: 0.1em;
-  color: #ff4775;
+  letter-spacing: 0.08em;
+  color: #e11d48;
 }
 
-.cine-qr-frame {
-  width: 176px;
-  height: 176px;
-  padding: 10px;
-  border-radius: 16px;
+.cine-stub-qr-link {
+  display: inline-block;
+  text-decoration: none;
+  border-radius: 12px;
+  transition: transform 0.2s ease;
+}
+
+.cine-stub-qr-link:hover {
+  transform: scale(1.03);
+}
+
+.cine-stub-qr-wrap {
+  position: relative;
+  width: 158px;
+  height: 158px;
+  padding: 11px;
+  border-radius: 12px;
   background: #ffffff;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(255, 42, 95, 0.14);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.cine-qr-img {
+.cine-corner {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-color: #e11d48;
+  border-style: solid;
+}
+
+.cine-corner.tl { top: 5px; left: 5px; border-width: 2.5px 0 0 2.5px; border-top-left-radius: 3px; }
+.cine-corner.tr { top: 5px; right: 5px; border-width: 2.5px 2.5px 0 0; border-top-right-radius: 3px; }
+.cine-corner.bl { bottom: 5px; left: 5px; border-width: 0 0 2.5px 2.5px; border-bottom-left-radius: 3px; }
+.cine-corner.br { bottom: 5px; right: 5px; border-width: 0 2.5px 2.5px 0; border-bottom-right-radius: 3px; }
+
+.cine-stub-qr-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
   display: block;
 }
 
-.cine-qr-fallback {
-  color: #080911;
+.cine-stub-qr-fallback {
+  color: #0f172a;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: 0.78rem;
 }
 
-.cine-stub-scan-copy {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.45;
-  color: #9ba3b8;
+.cine-stub-note {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  color: #475569;
 }
 
-.cine-stub-actions {
+.cine-stub-barcode-wrap {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
 }
 
-.cine-stub-btn {
+.cine-stub-barcode {
+  height: 24px;
   width: 100%;
-  justify-content: center;
-  font-size: 13px;
-  padding: 10px 14px;
+  border-radius: 2px;
+  opacity: 0.86;
+  background: repeating-linear-gradient(
+    90deg,
+    #0f172a 0px,
+    #0f172a 2px,
+    transparent 2px,
+    transparent 5px,
+    #0f172a 5px,
+    #0f172a 8px,
+    transparent 8px,
+    transparent 10px,
+    #0f172a 10px,
+    #0f172a 11px,
+    transparent 11px,
+    transparent 15px
+  );
 }
 
-.cine-download-error {
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  color: #ff6b8b;
+.cine-stub-barcode-num {
+  margin-top: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #475569;
 }
 
 @media (max-width: 860px) {
-  .cine-ticket-card {
+  .cine-pass-grid {
     grid-template-columns: 1fr;
   }
 
-  .cine-ticket-perforation {
-    height: 26px;
+  .cine-pass-perforation {
+    height: 28px;
+    background: linear-gradient(180deg, #ffffff 50%, #f8fafc 50%);
   }
 
-  .cine-perf-line {
-    width: calc(100% - 48px);
+  .cine-tear-dots {
+    width: calc(100% - 40px);
     height: 0;
     border-left: none;
-    border-top: 2px dashed rgba(255, 255, 255, 0.16);
+    border-top: 2px dashed #cbd5e1;
   }
 
-  .cine-notch {
+  .cine-punch {
     top: 50%;
     transform: translateY(-50%);
   }
 
-  .cine-notch-top {
-    left: -13px;
+  .cine-punch-top {
+    left: -15px;
   }
 
-  .cine-notch-bottom {
+  .cine-punch-bottom {
     left: auto;
-    right: -13px;
+    right: -15px;
   }
 }
 
-@media (max-width: 600px) {
-  .cine-ticket-main {
-    padding: 20px 18px;
+@media (max-width: 640px) {
+  .cine-pass-seats-strip {
+    grid-template-columns: 1fr;
   }
 
-  .cine-movie-hero {
-    grid-template-columns: 76px 1fr;
+  .cine-pass-guest {
+    text-align: left;
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: none;
+    border-top: 1px dashed #cbd5e1;
+  }
+
+  .cine-pass-movie-row {
+    grid-template-columns: 86px 1fr;
     gap: 14px;
   }
 
-  .cine-movie-poster {
-    width: 76px;
-    height: 112px;
+  .cine-pass-poster-box {
+    width: 86px;
   }
 
-  .cine-details-grid {
+  .cine-pass-schedule {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media print {
-  .cine-ticket-card {
+  .cine-pass-card {
     box-shadow: none !important;
     border: 1px solid #cbd5e1 !important;
-    background: #121624 !important;
+    background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .cine-punch {
+    background: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
   }
 }

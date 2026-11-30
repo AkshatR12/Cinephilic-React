@@ -6,6 +6,7 @@ import Shows from '../web-pages/Shows';
 import Seats from '../web-pages/Seats';
 import Checkout from '../web-pages/Checkout';
 import Confirmation from '../web-pages/Confirmation';
+import PassViewer from '../web-pages/PassViewer';
 import Auth from '../web-pages/Auth';
 import Profile from '../web-pages/Profile';
 import Info from '../web-pages/Info';
@@ -20,6 +21,7 @@ export const routesConfig = [
   { path: '/seats', component: Seats, name: 'Seats' },
   { path: '/checkout', component: Checkout, name: 'Checkout' },
   { path: '/confirmation', component: Confirmation, name: 'Confirmation' },
+  { path: '/pass', component: PassViewer, name: 'PassViewer' },
   { path: '/auth', component: Auth, name: 'Auth' },
   { path: '/profile', component: Profile, name: 'Profile' },
   { path: '/info', component: Info, name: 'Info' },

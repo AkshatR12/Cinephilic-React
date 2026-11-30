@@ -68,8 +68,10 @@ export default function Profile() {
   const [pendingChanges, setPendingChanges] = useState(null);
   const [otpError, setOtpError] = useState('');
 
-  // Past Details & Cancel Refund Modals
+  // Past Details & Cancel Confirm / Refund Modals
   const [pastModalTicket, setPastModalTicket] = useState(null);
+  const [cancelConfirmTarget, setCancelConfirmTarget] = useState(null);
+  const [cancellingTicket, setCancellingTicket] = useState(false);
   const [cancelModalInfo, setCancelModalInfo] = useState(null);
 
   useEffect(() => {
@@ -286,56 +288,80 @@ export default function Profile() {
   };
 
   const cancelUserPass = async (refCode) => {
-    let targetAmount = 0;
-    let targetMovie = 'Movie Pass';
+    let targetAmount = cancelConfirmTarget?.amount || 0;
+    let targetMovie = cancelConfirmTarget?.movieTitle || 'Movie Pass';
+    let targetTheatre = cancelConfirmTarget?.theatreName || 'Cinephilic Cinema';
 
-    if (getAccessToken()) {
-      try {
-        const res = await cancelBookingApi(refCode);
-        targetAmount = Number(res?.refundAmount || 0);
-        targetMovie = res?.movieTitle || 'Movie Pass';
+    setCancellingTicket(true);
 
-        const updated = bookings.map((b) =>
-          b && (b.bookingRef === refCode || b.id === refCode)
-            ? { ...b, status: 'CANCELLED' }
-            : b
-        );
-        setBookings(updated);
-        localStorage.setItem('cinephilic_user_bookings', JSON.stringify(updated));
+    try {
+      if (getAccessToken()) {
+        try {
+          const res = await cancelBookingApi(refCode);
+          targetAmount = Number(res?.refundAmount ?? targetAmount ?? 0);
+          targetMovie = res?.movieTitle || targetMovie;
+          targetTheatre = res?.theatreName || targetTheatre;
 
-        if (res?.updatedWalletBalance != null) {
-          auth?.updateUser({ walletBalance: res.updatedWalletBalance });
+          const updated = bookings.map((b) =>
+            b && (b.bookingRef === refCode || b.id === refCode)
+              ? { ...b, status: 'CANCELLED' }
+              : b
+          );
+          setBookings(updated);
+          localStorage.setItem('cinephilic_user_bookings', JSON.stringify(updated));
+
+          if (res?.updatedWalletBalance != null) {
+            auth?.updateUser({ walletBalance: res.updatedWalletBalance });
+          }
+          setCancelConfirmTarget(null);
+          setCancelModalInfo({
+            refCode,
+            movieTitle: targetMovie,
+            theatreName: targetTheatre,
+            amount: targetAmount,
+            updatedWalletBalance: res?.updatedWalletBalance,
+            isWalletRefund: res?.updatedWalletBalance != null,
+          });
+          return;
+        } catch (err) {
+          alert(err.message || 'Unable to cancel booking.');
+          return;
         }
-        setCancelModalInfo({ refCode, movieTitle: targetMovie, amount: targetAmount });
-        return;
-      } catch (err) {
-        alert(err.message || 'Unable to cancel booking.');
-        return;
       }
-    }
 
-    const updated = bookings.map((b) => {
-      if (b && (b.bookingRef === refCode || b.id === refCode)) {
-        targetAmount = b.finalAmount || b.totalAmount || b.price || 0;
-        targetMovie = b.movie?.title || b.movieTitle || 'Movie Pass';
-        return { ...b, status: 'Cancelled (Refunded)' };
-      }
-      return b;
-    });
-
-    setBookings(updated);
-    localStorage.setItem('cinephilic_user_bookings', JSON.stringify(updated));
-
-    if (user.stats) {
-      auth?.updateUser({
-        stats: {
-          ...user.stats,
-          activeShows: Math.max(0, (user.stats.activeShows || 1) - 1),
-        },
+      const updated = bookings.map((b) => {
+        if (b && (b.bookingRef === refCode || b.id === refCode)) {
+          targetAmount = b.finalAmount || b.totalAmount || b.price || targetAmount || 0;
+          targetMovie = b.movie?.title || b.movieTitle || targetMovie;
+          targetTheatre = b.theatre || b.theatreName || targetTheatre;
+          return { ...b, status: 'Cancelled (Refunded)' };
+        }
+        return b;
       });
-    }
 
-    setCancelModalInfo({ refCode, movieTitle: targetMovie, amount: targetAmount });
+      setBookings(updated);
+      localStorage.setItem('cinephilic_user_bookings', JSON.stringify(updated));
+
+      if (user.stats) {
+        auth?.updateUser({
+          stats: {
+            ...user.stats,
+            activeShows: Math.max(0, (user.stats.activeShows || 1) - 1),
+          },
+        });
+      }
+
+      setCancelConfirmTarget(null);
+      setCancelModalInfo({
+        refCode,
+        movieTitle: targetMovie,
+        theatreName: targetTheatre,
+        amount: targetAmount,
+        isWalletRefund: false,
+      });
+    } finally {
+      setCancellingTicket(false);
+    }
   };
 
   const renderPassCards = (passes, canCancel) =>
@@ -401,7 +427,18 @@ export default function Profile() {
                 {!isCancelled && (
                   <button
                     type="button"
-                    onClick={() => cancelUserPass(bookingRef)}
+                    onClick={() =>
+                      setCancelConfirmTarget({
+                        bookingRef,
+                        movieTitle,
+                        theatreName,
+                        showTime,
+                        bookingDate,
+                        seatsList,
+                        amount: totalAmount,
+                        posterPath,
+                      })
+                    }
                     className="btn btn-outline booking-card-cancel-btn"
                   >
                     Cancel Pass
@@ -1009,7 +1046,96 @@ export default function Profile() {
         </div>
       )}
 
-      {/* Cancellation & Refund Initiated Modal */}
+      {/* Step 1: Confirm Ticket Cancellation Modal */}
+      {cancelConfirmTarget && (
+        <div id="cancel-confirm-modal" className="otp-modal-overlay active">
+          <div className="otp-modal-card cancel-modal-card">
+            <button
+              type="button"
+              disabled={cancellingTicket}
+              onClick={() => setCancelConfirmTarget(null)}
+              className="otp-close-btn"
+            >
+              ✕
+            </button>
+
+            <div className="cancel-warning-circle">
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#ff2a5f"
+                strokeWidth="2.3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+
+            <span className="badge cancel-confirm-badge">CONFIRM CANCELLATION</span>
+            <h3 className="cancel-modal-title">Cancel This Ticket?</h3>
+            <p className="cancel-modal-desc">
+              Are you sure you want to cancel your ticket for{' '}
+              <strong style={{ color: '#fff' }}>{cancelConfirmTarget.movieTitle}</strong>? Your
+              reserved seats (
+              <strong style={{ color: 'var(--dash-accent-gold)' }}>
+                {cancelConfirmTarget.seatsList}
+              </strong>
+              ) will be released immediately.
+            </p>
+
+            <div className="cancel-summary-box">
+              <div className="cancel-summary-row">
+                <span>Booking Reference:</span>
+                <strong style={{ color: 'var(--dash-accent-red)' }}>
+                  {cancelConfirmTarget.bookingRef}
+                </strong>
+              </div>
+              <div className="cancel-summary-row">
+                <span>Cinema:</span>
+                <strong style={{ color: '#fff' }}>{cancelConfirmTarget.theatreName}</strong>
+              </div>
+              <div className="cancel-summary-row">
+                <span>Showtime:</span>
+                <strong style={{ color: '#fff' }}>
+                  {cancelConfirmTarget.showTime} ({cancelConfirmTarget.bookingDate})
+                </strong>
+              </div>
+              <div className="cancel-summary-row">
+                <span>Refundable Amount:</span>
+                <strong style={{ color: 'var(--dash-accent-gold)' }}>
+                  ₹{cancelConfirmTarget.amount}
+                </strong>
+              </div>
+            </div>
+
+            <div className="cancel-modal-actions-row">
+              <button
+                type="button"
+                disabled={cancellingTicket}
+                onClick={() => setCancelConfirmTarget(null)}
+                className="btn btn-secondary"
+              >
+                Keep My Ticket
+              </button>
+              <button
+                type="button"
+                disabled={cancellingTicket}
+                onClick={() => cancelUserPass(cancelConfirmTarget.bookingRef)}
+                className="btn btn-danger-confirm"
+              >
+                {cancellingTicket ? 'Cancelling...' : 'Yes, Cancel Ticket'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Step 2: Cancellation & Refund Initiated Modal */}
       {cancelModalInfo && (
         <div id="cancel-refund-modal" className="otp-modal-overlay active">
           <div className="otp-modal-card cancel-modal-card">
@@ -1037,11 +1163,16 @@ export default function Profile() {
               </svg>
             </div>
 
-            <span className="badge cancel-success-badge">CANCELLATION SUCCESSFUL</span>
-            <h3 className="cancel-modal-title">Refund Initiated</h3>
+            <span className="badge cancel-success-badge">TICKET CANCELLED • REFUND INITIATED</span>
+            <h3 className="cancel-modal-title">Your Refund Will Be Transferred Soon</h3>
             <p className="cancel-modal-desc">
-              Refund initiated. Contact customer support for more info regarding your refund status
-              and transaction details.
+              Your ticket has been cancelled successfully. Your refund of{' '}
+              <strong style={{ color: 'var(--dash-accent-gold)' }}>₹{cancelModalInfo.amount}</strong>{' '}
+              will be transferred soon to your{' '}
+              {cancelModalInfo.isWalletRefund
+                ? 'Cinephilic Wallet / original payment method'
+                : 'original payment method'}{' '}
+              (typically within 3–5 business days).
             </p>
 
             <div className="cancel-summary-box">
@@ -1061,23 +1192,35 @@ export default function Profile() {
                   ₹{cancelModalInfo.amount}
                 </strong>
               </div>
+              <div className="cancel-summary-row">
+                <span>Transfer Status:</span>
+                <strong style={{ color: '#4ade80' }}>Processing — Transferring Soon</strong>
+              </div>
+              {cancelModalInfo.updatedWalletBalance != null && (
+                <div className="cancel-summary-row">
+                  <span>Updated Wallet Balance:</span>
+                  <strong style={{ color: '#fff' }}>
+                    ₹{cancelModalInfo.updatedWalletBalance}
+                  </strong>
+                </div>
+              )}
             </div>
 
             <div className="cancel-modal-actions">
-              <a
-                href="/info#contact"
-                onClick={() => setCancelModalInfo(null)}
-                className="btn btn-primary"
-              >
-                Contact Customer Support
-              </a>
               <button
                 type="button"
                 onClick={() => setCancelModalInfo(null)}
+                className="btn btn-primary"
+              >
+                Done
+              </button>
+              <a
+                href="/info#contact"
+                onClick={() => setCancelModalInfo(null)}
                 className="btn btn-secondary"
               >
-                Dismiss
-              </button>
+                Need Help? Contact Support
+              </a>
             </div>
           </div>
         </div>

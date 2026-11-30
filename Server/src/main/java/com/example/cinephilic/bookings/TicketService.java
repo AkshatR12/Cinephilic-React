@@ -84,13 +84,13 @@ public class TicketService {
                   <meta charset="UTF-8" />
                   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
                   <title>Cinephilic E-Ticket - %s</title>
-                  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+                  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
                   <style>
                     * { box-sizing: border-box; margin: 0; padding: 0; }
                     body {
                       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-                      background: radial-gradient(circle at top, #171c33 0%%, #080911 75%%);
-                      color: #f8fafc;
+                      background: #080911;
+                      color: #0f172a;
                       min-height: 100vh;
                       display: flex;
                       flex-direction: column;
@@ -100,69 +100,94 @@ public class TicketService {
                     }
                     .ticket-shell {
                       width: 100%%;
-                      max-width: 860px;
-                      background: linear-gradient(145deg, #151a2e 0%%, #0c0f1c 100%%);
-                      border: 1px solid rgba(255, 42, 95, 0.35);
-                      border-radius: 24px;
-                      display: flex;
-                      position: relative;
+                      max-width: 880px;
+                      background: #ffffff;
+                      border-radius: 18px;
                       overflow: hidden;
-                      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75), 0 0 35px rgba(255, 42, 95, 0.18);
+                      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.65);
                     }
-                    .ticket-left { flex: 2.2; padding: 28px 30px; border-right: 2px dashed rgba(255, 255, 255, 0.16); position: relative; }
-                    .ticket-right { flex: 1; padding: 28px 24px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: rgba(8, 9, 17, 0.45); }
-                    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; gap: 10px; flex-wrap: wrap; }
-                    .brand { font-family: 'Outfit', sans-serif; font-weight: 800; letter-spacing: 2px; color: #ff2a5f; font-size: 0.95rem; }
-                    .status-pill { padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
-                    .status-pill.confirmed { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
-                    .status-pill.cancelled { background: rgba(255, 42, 95, 0.18); color: #fda4af; border: 1px solid rgba(255, 42, 95, 0.45); }
-                    h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; color: #ffffff; margin-bottom: 6px; }
-                    .meta-sub { color: #94a3b8; font-size: 0.88rem; margin-bottom: 18px; }
-                    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border-top: 1px solid rgba(255,255,255,0.09); padding-top: 16px; }
-                    .field label { display: block; font-size: 0.68rem; font-weight: 800; color: #94a3b8; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
-                    .field p { font-size: 0.95rem; font-weight: 700; color: #f8fafc; }
-                    .seats-pill { display: inline-block; background: #ff2a5f; color: #fff; padding: 4px 12px; border-radius: 8px; font-weight: 800; }
-                    .gold { color: #ffc107 !important; }
-                    .qr-box { background: #ffffff; padding: 10px; border-radius: 14px; width: 156px; height: 156px; margin: 14px 0; }
+                    .top-ribbon {
+                      display: flex;
+                      justify-content: space-between;
+                      align-items: center;
+                      gap: 12px;
+                      padding: 12px 26px;
+                      background: linear-gradient(135deg, #f82e5c 0%%, #d81b48 100%%);
+                      color: #ffffff;
+                    }
+                    .brand { font-family: 'Outfit', sans-serif; font-weight: 800; letter-spacing: 1.6px; font-size: 0.84rem; }
+                    .status-pill { padding: 4px 12px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase; }
+                    .status-pill.confirmed { background: #ffffff; color: #15803d; }
+                    .status-pill.cancelled { background: #fee2e2; color: #b91c1c; }
+                    .ticket-body-grid { display: flex; position: relative; }
+                    .ticket-left { flex: 2.2; padding: 24px 28px; border-right: 2px dashed #cbd5e1; position: relative; background: #ffffff; }
+                    .ticket-right { flex: 1; padding: 24px 20px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; background: #f8fafc; gap: 12px; }
+                    .ticket-left::before, .ticket-left::after {
+                      content: '';
+                      position: absolute;
+                      right: -14px;
+                      width: 26px;
+                      height: 26px;
+                      border-radius: 50%%;
+                      background: #080911;
+                    }
+                    .ticket-left::before { top: -13px; }
+                    .ticket-left::after { bottom: -13px; }
+                    h1 { font-size: 1.8rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
+                    .meta-sub { color: #64748b; font-size: 0.86rem; margin-bottom: 16px; }
+                    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border-top: 1px dashed #cbd5e1; padding-top: 16px; }
+                    .field { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 9px 12px; }
+                    .field label { display: block; font-size: 0.65rem; font-weight: 800; color: #64748b; letter-spacing: 0.9px; text-transform: uppercase; margin-bottom: 3px; }
+                    .field p { font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+                    .seats-pill { display: inline-block; background: #fff1f2; color: #b91c1c; border: 1px solid #fda4af; padding: 3px 10px; border-radius: 6px; font-weight: 800; }
+                    .amt { color: #0f172a; font-size: 1.15rem !important; font-weight: 900 !important; }
+                    .qr-box { background: #ffffff; padding: 10px; border-radius: 12px; border: 1px solid #e2e8f0; width: 152px; height: 152px; }
                     .qr-box svg { width: 100%%; height: 100%%; display: block; }
-                    .ref { font-family: monospace; font-size: 0.82rem; color: #ffc107; font-weight: 800; letter-spacing: 1px; }
+                    .ref { font-family: monospace; font-size: 0.96rem; color: #e11d48; font-weight: 900; letter-spacing: 1px; }
+                    .barcode { height: 22px; width: 100%%; background: repeating-linear-gradient(90deg, #0f172a 0 2px, transparent 2px 5px, #0f172a 5px 8px, transparent 8px 11px); }
                     .actions { margin-top: 22px; }
                     .btn-print { background: #ff2a5f; color: #fff; border: none; padding: 11px 24px; border-radius: 999px; font-weight: 700; cursor: pointer; }
                     @media (max-width: 720px) {
-                      .ticket-shell { flex-direction: column; }
-                      .ticket-left { border-right: none; border-bottom: 2px dashed rgba(255,255,255,0.16); }
+                      .ticket-body-grid { flex-direction: column; }
+                      .ticket-left { border-right: none; border-bottom: 2px dashed #cbd5e1; }
+                      .ticket-left::before, .ticket-left::after { display: none; }
                     }
                     @media print {
-                      body { background: #080911 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                      body { background: #ffffff !important; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                      .ticket-shell { box-shadow: none; border: 1px solid #cbd5e1; }
+                      .ticket-left::before, .ticket-left::after { background: #ffffff; border: 1px solid #cbd5e1; }
                       .actions { display: none; }
                     }
                   </style>
                 </head>
                 <body>
                   <div class="ticket-shell">
-                    <div class="ticket-left">
-                      <div class="top-row">
-                        <span class="brand">CINEPHILIC &bull; VIP ADMIT PASS</span>
-                        <span class="status-pill %s">%s</span>
-                      </div>
-                      <h1>%s</h1>
-                      <p class="meta-sub">%s &bull; %s</p>
-                      <div class="grid">
-                        <div class="field"><label>Date &amp; Showtime</label><p>%s &bull; %s</p></div>
-                        <div class="field"><label>Reserved Seats</label><p><span class="seats-pill">%s</span></p></div>
-                        <div class="field"><label>Auditorium &amp; Format</label><p>%s &bull; %s</p></div>
-                        <div class="field"><label>Total Paid (%s)</label><p class="gold">&#8377;%d</p></div>
-                        <div class="field"><label>Guest Name</label><p>%s</p></div>
-                        <div class="field"><label>Tickets</label><p>%d Seat(s)</p></div>
-                      </div>
+                    <div class="top-ribbon">
+                      <span class="brand">&#9733; CINEPHILIC M-TICKET</span>
+                      <span class="status-pill %s">%s</span>
                     </div>
-                    <div class="ticket-right">
-                      <div>
-                        <div class="brand" style="margin-bottom:6px;">GATE E-TICKET</div>
-                        <div class="ref">REF: %s</div>
+                    <div class="ticket-body-grid">
+                      <div class="ticket-left">
+                        <h1>%s</h1>
+                        <p class="meta-sub">%s &bull; %s</p>
+                        <div class="grid">
+                          <div class="field"><label>Date &amp; Showtime</label><p>%s &bull; %s</p></div>
+                          <div class="field"><label>Reserved Seats</label><p><span class="seats-pill">%s</span></p></div>
+                          <div class="field"><label>Screen &amp; Format</label><p>%s &bull; %s</p></div>
+                          <div class="field"><label>Total Paid (%s)</label><p class="amt">&#8377;%d</p></div>
+                          <div class="field"><label>Booked By</label><p>%s</p></div>
+                          <div class="field"><label>Tickets</label><p>%d Seat(s)</p></div>
+                        </div>
                       </div>
-                      <div class="qr-box">%s</div>
-                      <div style="font-size:0.75rem;color:#94a3b8;font-weight:700;letter-spacing:1px;">SCAN AT CINEMA ENTRANCE</div>
+                      <div class="ticket-right">
+                        <div>
+                          <div style="font-size:0.65rem;font-weight:800;letter-spacing:1.4px;color:#64748b;margin-bottom:3px;">GATE ENTRY STUB</div>
+                          <div class="ref">%s</div>
+                        </div>
+                        <div class="qr-box">%s</div>
+                        <div style="font-size:0.68rem;color:#475569;font-weight:800;letter-spacing:1px;">SCAN AT CINEMA ENTRANCE</div>
+                        <div class="barcode" aria-hidden="true"></div>
+                      </div>
                     </div>
                   </div>
                   <div class="actions">

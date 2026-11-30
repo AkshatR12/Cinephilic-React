@@ -8,16 +8,17 @@ import './Checkout.css';
 const DEFAULT_TICKET = {
   bookingRef: 'CNV-447254',
   status: 'CONFIRMED',
-  movieTitle: 'Mirzapur: The Movie',
-  moviePoster: 'attributes/posters/mirzapur.jpg',
-  movieFormat: 'IMAX 2D',
+  movieTitle: 'Ramayana: Part One',
+  moviePoster: 'attributes/posters/ramayana.jpg',
+  movieFormat: 'IMAX 3D • Dolby Atmos',
   movieLanguage: 'Hindi',
-  movieRuntime: '148 mins',
-  theatreName: 'Cinephilic IMAX 4K - Grand Plaza',
-  theatreLocation: 'Connaught Place, New Delhi',
-  screenName: 'AUDI 01 • LASER IMAX',
+  movieRuntime: '3h 15m',
+  certificate: 'U',
+  theatreName: 'PVR: Elante (IMAX & Luxe)',
+  theatreLocation: 'Elante Mall, Industrial Area Phase I, Chandigarh',
+  screenName: 'Screen 1 (IMAX)',
   bookingDate: new Date().toLocaleDateString(),
-  showTime: '06:45 PM',
+  showTime: '06:20 PM',
   seats: ['C9', 'C10'],
   ticketCount: 2,
   subtotal: 640,
@@ -111,21 +112,30 @@ export default function Confirmation() {
         <h1 className="confirmation-heading">Booking Confirmed!</h1>
         <p className="confirmation-sub">
           {loadingTicket
-            ? 'Fetching your encrypted gate pass from the Cinephilic ticket server...'
-            : 'Your digital Cinephilic premiere ticket is ready. Present the scannable QR gate pass at theatre entry.'}
+            ? 'Verifying your digital cinema pass with the Cinephilic ticket server...'
+            : 'Your official Cinephilic E-Ticket is ready. Present the QR gate pass at theatre entry.'}
         </p>
       </div>
 
-      <CinemaTicket
-        ticket={ticket}
-        serverVerified={serverVerified}
-        downloading={downloading}
-        downloadError={downloadError}
-        onDownload={serverVerified ? handleDownloadTicket : undefined}
-        onPrint={() => window.print()}
-      />
+      <CinemaTicket ticket={ticket} serverVerified={serverVerified} />
+
+      {downloadError && (
+        <p className="promo-status-msg err no-print" style={{ textAlign: 'center', marginBottom: '14px' }}>
+          {downloadError}
+        </p>
+      )}
 
       <div className="confirmation-actions no-print">
+        {serverVerified && (
+          <button
+            type="button"
+            disabled={downloading}
+            onClick={handleDownloadTicket}
+            className="btn btn-primary confirmation-action-pill"
+          >
+            {downloading ? 'Downloading Pass...' : 'Download Server E-Ticket'}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => window.print()}
@@ -143,7 +153,7 @@ export default function Confirmation() {
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="btn btn-primary confirmation-action-pill"
+          className="btn btn-outline confirmation-action-pill"
         >
           Back to Home
         </button>

@@ -12,6 +12,8 @@ export interface SeatsNavbarInfo {
   movieTitle: string;
   theatreName: string;
   showTime: string;
+  ticketCount?: number;
+  onEditTickets?: () => void;
 }
 
 export interface NavbarProps {
@@ -297,12 +299,40 @@ export default function Navbar({
         )}
 
         {variant === 'seats' && seatsInfo && (
-          <div id="seats-movie-info" className="nav-seats-info">
-            <h2>{seatsInfo.movieTitle}</h2>
-            <p>
-              {seatsInfo.theatreName} &bull;{' '}
-              <span className="nav-seats-time">{seatsInfo.showTime}</span>
-            </p>
+          <div id="seats-movie-info" className="nav-seats-wrap">
+            <div className="nav-seats-info">
+              <h2>{seatsInfo.movieTitle}</h2>
+              <p>
+                {seatsInfo.theatreName} &bull;{' '}
+                <span className="nav-seats-time">{seatsInfo.showTime}</span>
+              </p>
+            </div>
+            {seatsInfo.onEditTickets && (
+              <button
+                type="button"
+                className="nav-tickets-edit-btn"
+                onClick={seatsInfo.onEditTickets}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                <span>
+                  {seatsInfo.ticketCount || 2}{' '}
+                  {(seatsInfo.ticketCount || 2) === 1 ? 'Ticket' : 'Tickets'}
+                </span>
+              </button>
+            )}
           </div>
         )}
       </div>

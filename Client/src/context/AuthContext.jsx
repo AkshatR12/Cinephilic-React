@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { fetchMeApi } from '../api/authApi';
 import {
   ACCESS_TOKEN_KEY,
+  AUTH_EXPIRED_EVENT,
   REFRESH_TOKEN_KEY,
   USER_STORAGE_KEY,
   clearAuthStorage,
@@ -51,6 +52,12 @@ export function AuthProvider({ children }) {
   const logout = useCallback(() => {
     setUser(null);
     clearAuthStorage();
+  }, []);
+
+  useEffect(() => {
+    const handleExpired = () => setUser(null);
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
   }, []);
 
   useEffect(() => {

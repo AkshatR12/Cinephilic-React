@@ -1,107 +1,133 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { MOVIES_DATA } from '../data/moviesData';
 import { useRouter } from '../routes/RouterContext';
-import { FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
+import { FALLBACK_BANNER, FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
 import './Movies.css';
 
-const CATEGORY_TABS = [
-  { key: 'all', label: 'All Releases' },
-  { key: 'bollywood', label: 'Bollywood (Hindi)' },
-  { key: 'hollywood', label: 'Hollywood' },
-  { key: 'regional', label: 'Regional (South & North)' },
-];
-
-const STATUS_TABS = [
-  { key: 'all', label: 'All Movies' },
-  { key: 'now_showing', label: 'Now Showing' },
-];
-
+const LANGUAGE_OPTIONS = ['Hindi', 'English', 'Punjabi', 'Tamil', 'Telugu', 'Japanese'];
 const GENRE_OPTIONS = [
   'Action',
-  'Crime',
-  'Horror',
-  'Sci-Fi',
   'Adventure',
-  'Drama',
-  'Comedy',
-  'Romance',
-  'Mythology',
-  'Devotional',
-  'Historical',
-  'War',
   'Animation',
+  'Comedy',
+  'Crime',
+  'Drama',
+  'Family',
   'Fantasy',
-  'Mystery',
+  'Horror',
+  'Musical',
+  'Mythology',
+  'Romantic',
+  'Sci-Fi',
+  'Spy',
+  'Thriller',
 ];
+const FORMAT_OPTIONS = ['2D', '3D', 'IMAX 2D', 'IMAX 3D', '4DX', '4DX 3D'];
 
-const LANGUAGE_OPTIONS = [
-  'Hindi',
-  'Punjabi',
-  'Haryanvi',
-  'English',
-  'Malayalam',
-  'Tibetan',
-  'Telugu',
-  'Tamil',
-];
+function toggleListValue(list, value) {
+  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
+}
 
 export default function Movies() {
-  const { searchParams } = useRouter();
+  const auth = useAuth();
+  const { searchParams, navigate } = useRouter();
 
-  const [categoryFilter, setCategoryFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const cityName =
+    auth?.user?.city || localStorage.getItem('cinephilic_location') || 'Chandigarh';
+
+  const spotlightMovies = useMemo(
+    () => MOVIES_DATA.filter((m) => m.status === 'now_showing').slice(0, 5),
+    []
+  );
+  const [bannerIdx, setBannerIdx] = useState(0);
+
+  const [statusFilter, setStatusFilter] = useState('now_showing');
+  const [selectedLanguages, setSelectedLanguages] = useState([]);
+  const [selectedGenres, setSelectedGenres] = useState([]);
+  const [selectedFormats, setSelectedFormats] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [genreFilter, setGenreFilter] = useState('all');
-  const [languageFilter, setLanguageFilter] = useState('all');
-  const [sortBy, setSortBy] = useState('rating-desc');
+  const [sortBy, setSortBy] = useState('votes-desc');
+
+  const [openGroups, setOpenGroups] = useState({
+    languages: true,
+    genres: false,
+    formats: false,
+  });
+
+  useEffect(() => {
+    if (spotlightMovies.length <= 1) return undefined;
+    const timer = setInterval(
+      () => setBannerIdx((prev) => (prev + 1) % spotlightMovies.length),
+      5000
+    );
+    return () => clearInterval(timer);
+  }, [spotlightMovies.length]);
 
   useEffect(() => {
     const tab = searchParams.get('tab') || searchParams.get('status');
-    const cat = searchParams.get('category');
+    const lang = searchParams.get('lang') || searchParams.get('language');
+    const genre = searchParams.get('genre');
 
     if (tab === 'upcoming' || tab === 'coming_soon') {
       setStatusFilter('coming_soon');
+    } else if (tab === 'all') {
+      setStatusFilter('all');
     } else if (tab === 'now_showing') {
       setStatusFilter('now_showing');
     }
 
-    if (cat) {
-      setCategoryFilter(cat.toLowerCase());
-    }
+    if (lang) setSelectedLanguages([lang]);
+    if (genre) setSelectedGenres([genre]);
   }, [searchParams]);
+
+  const comingSoonCount = useMemo(
+    () => MOVIES_DATA.filter((m) => m.status === 'coming_soon').length,
+    []
+  );
 
   const filteredMovies = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
     const list = MOVIES_DATA.filter((movie) => {
+      const matchStatus = statusFilter === 'all' || movie.status === statusFilter;
+
       const matchSearch =
         !q ||
         movie.title.toLowerCase().includes(q) ||
-        (movie.overview && movie.overview.toLowerCase().includes(q)) ||
-        (movie.director && movie.director.toLowerCase().includes(q));
+        (movie.director && movie.director.toLowerCase().includes(q)) ||
+        (Array.isArray(movie.cast) &&
+          movie.cast.some(
+            (c) =>
+              c.name.toLowerCase().includes(q) ||
+              (c.character && c.character.toLowerCase().includes(q))
+          ));
 
-      const matchCategory = categoryFilter === 'all' || movie.category === categoryFilter;
-      const matchStatus = statusFilter === 'all' || movie.status === statusFilter;
+      const movieLangs = (movie.language || '').toLowerCase();
+      const matchLang =
+        selectedLanguages.length === 0 ||
+        selectedLanguages.some((l) => movieLangs.includes(l.toLowerCase()));
+
+      const movieGenres = Array.isArray(movie.genre)
+        ? movie.genre.map((g) => g.toLowerCase())
+        : [];
       const matchGenre =
-        genreFilter === 'all' ||
-        (Array.isArray(movie.genre) &&
-          movie.genre.some((g) => g.toLowerCase() === genreFilter.toLowerCase()));
+        selectedGenres.length === 0 ||
+        selectedGenres.some((g) => movieGenres.includes(g.toLowerCase()));
 
-      let matchLang = true;
-      if (languageFilter !== 'all') {
-        const selectedLower = languageFilter.toLowerCase();
-        const movieLangLower = (movie.language || '').toLowerCase();
-        matchLang =
-          movieLangLower.includes(selectedLower) ||
-          (selectedLower === 'en' && movieLangLower === 'english') ||
-          (selectedLower === 'english' && movieLangLower === 'en') ||
-          (selectedLower === 'hi' && movieLangLower === 'hindi') ||
-          (selectedLower === 'hindi' && movieLangLower === 'hi');
-      }
+      const movieFormats = (movie.format || '')
+        .split('•')
+        .map((f) => f.trim().toLowerCase());
+      const matchFormat =
+        selectedFormats.length === 0 ||
+        selectedFormats.some((f) => movieFormats.includes(f.toLowerCase()));
 
-      return matchSearch && matchCategory && matchStatus && matchGenre && matchLang;
+      return matchStatus && matchSearch && matchLang && matchGenre && matchFormat;
     });
 
+    if (sortBy === 'votes-desc') {
+      return [...list].sort((a, b) => (b.votesCount || 0) - (a.votesCount || 0));
+    }
     if (sortBy === 'rating-desc') {
       return [...list].sort((a, b) => (b.rating || 0) - (a.rating || 0));
     }
@@ -112,195 +138,402 @@ export default function Movies() {
       return [...list].sort((a, b) => (a.price || 280) - (b.price || 280));
     }
     return list;
-  }, [searchQuery, categoryFilter, statusFilter, genreFilter, languageFilter, sortBy]);
+  }, [statusFilter, searchQuery, selectedLanguages, selectedGenres, selectedFormats, sortBy]);
+
+  const hasActiveFilters =
+    selectedLanguages.length > 0 ||
+    selectedGenres.length > 0 ||
+    selectedFormats.length > 0 ||
+    searchQuery.trim() !== '';
 
   const resetFilters = () => {
     setSearchQuery('');
-    setGenreFilter('all');
-    setLanguageFilter('all');
-    setSortBy('rating-desc');
-    setStatusFilter('all');
-    setCategoryFilter('all');
+    setSelectedLanguages([]);
+    setSelectedGenres([]);
+    setSelectedFormats([]);
+    setStatusFilter('now_showing');
   };
 
+  const toggleGroup = (key) =>
+    setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const activeBannerMovie = spotlightMovies[bannerIdx % spotlightMovies.length];
+
   return (
-    <main className="container movies-page">
-      <div className="movies-header">
-        <div className="movies-header-badge">{MOVIES_DATA.length} Blockbusters In Cinemas</div>
-        <h1>Explore Movies Catalog</h1>
-        <p>
-          Discover trending hits, filter by language or genre, and reserve your cinema tickets
-          instantly.
-        </p>
-      </div>
+    <main className="container movies-page bms-movies-page">
+      {/* Top Spotlight Banner Carousel (BookMyShow Style) */}
+      {activeBannerMovie && (
+        <section className="bms-promo-carousel" aria-label="Spotlight Movies">
+          <div className="bms-promo-slide">
+            <img
+              key={activeBannerMovie.id}
+              src={normalizeAssetPath(activeBannerMovie.banner_path, FALLBACK_BANNER)}
+              alt={activeBannerMovie.title}
+              className="bms-promo-bg"
+              onError={(e) => {
+                if (e.currentTarget.src !== FALLBACK_BANNER) {
+                  e.currentTarget.src = FALLBACK_BANNER;
+                }
+              }}
+            />
+            <div className="bms-promo-overlay" />
 
-      <div className="category-filter-wrapper">
-        <div className="category-tabs-group" id="category-tabs">
-          {CATEGORY_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={`category-tab-btn${categoryFilter === tab.key ? ' active' : ''}`}
-              onClick={() => setCategoryFilter(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="status-tabs-group">
-          {STATUS_TABS.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              className={`status-tab-btn${statusFilter === tab.key ? ' active' : ''}`}
-              onClick={() => setStatusFilter(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="filter-bar">
-        <div className="search-box-wrap">
-          <span className="search-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </span>
-          <input
-            type="text"
-            id="search-input"
-            className="search-input"
-            placeholder="Search by movie title, director, or keyword..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-
-        <select
-          id="genre-filter"
-          className="filter-select"
-          value={genreFilter}
-          onChange={(e) => setGenreFilter(e.target.value)}
-        >
-          <option value="all">All Genres</option>
-          {GENRE_OPTIONS.map((g) => (
-            <option key={g} value={g}>
-              {g}
-            </option>
-          ))}
-        </select>
-
-        <select
-          id="language-filter"
-          className="filter-select"
-          value={languageFilter}
-          onChange={(e) => setLanguageFilter(e.target.value)}
-        >
-          <option value="all">All Languages</option>
-          {LANGUAGE_OPTIONS.map((lang) => (
-            <option key={lang} value={lang}>
-              {lang}
-            </option>
-          ))}
-        </select>
-
-        <select
-          id="sort-filter"
-          className="filter-select"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-        >
-          <option value="rating-desc">Sort by Rating</option>
-          <option value="title-asc">Sort by Title</option>
-          <option value="price-asc">Sort by Price</option>
-        </select>
-      </div>
-
-      {filteredMovies.length > 0 ? (
-        <div className="movie-grid" id="movies-catalog-grid">
-          {filteredMovies.map((m) => {
-            const isUpcoming = m.status === 'coming_soon';
-            const categoryLabel = (m.category || 'CINEMA').toUpperCase();
-            const genresText = m.genre ? m.genre.slice(0, 2).join(' • ') : 'Cinema';
-
-            return (
-              <div key={m.id} className="movie-card">
-                <a href={`/theatres?movieId=${m.id}`} className="movie-poster-wrap">
-                  <img
-                    src={normalizeAssetPath(m.poster_path)}
-                    alt={m.title}
-                    className="movie-poster"
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.src = FALLBACK_POSTER;
-                    }}
-                  />
-                  <div className="poster-gradient-overlay" />
-                  <span className="category-badge-top">{categoryLabel}</span>
-                  <span className={`movie-rating-badge${isUpcoming ? ' upcoming' : ''}`}>
-                    {isUpcoming ? 'Soon' : `★ ${m.rating}`}
-                  </span>
-                </a>
-
-                <div className="movie-card-info">
-                  <div className="movie-card-genres">{genresText}</div>
-                  <a href={`/theatres?movieId=${m.id}`} className="movie-card-title">
-                    {m.title}
-                  </a>
-                  <div className="movie-card-meta-row">
-                    <span>{m.language || 'Hindi'}</span>
-                    <span className="movie-card-price">
-                      {isUpcoming ? m.releaseDate || 'Coming Soon' : `₹${m.price || 280}`}
-                    </span>
-                  </div>
-                  <div className="movie-card-actions">
-                    <a href={`/movie-details?id=${m.id}`} className="btn-card-info">
-                      Details
-                    </a>
-                    {!isUpcoming ? (
-                      <a href={`/theatres?movieId=${m.id}`} className="btn-card-book">
-                        Book
-                      </a>
-                    ) : (
-                      <a href={`/movie-details?id=${m.id}`} className="btn-card-info">
-                        Notify
-                      </a>
-                    )}
-                  </div>
-                </div>
+            <div className="bms-promo-content">
+              <div className="bms-promo-badges">
+                <span className="bms-promo-kicker">TRENDING IN {cityName.toUpperCase()}</span>
+                <span className="bms-promo-rating">★ {activeBannerMovie.rating}/10</span>
+                <span className="bms-promo-cert">{activeBannerMovie.certificate}</span>
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="empty-state" id="empty-state">
-          <div className="empty-icon">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
-              <line x1="7" y1="2" x2="7" y2="22" />
-              <line x1="17" y1="2" x2="17" y2="22" />
-              <line x1="2" y1="12" x2="22" y2="12" />
-              <line x1="2" y1="7" x2="7" y2="7" />
-              <line x1="2" y1="17" x2="7" y2="17" />
-              <line x1="17" y1="17" x2="22" y2="17" />
-              <line x1="17" y1="7" x2="22" y2="7" />
-            </svg>
+              <h2>{activeBannerMovie.title}</h2>
+              <p>{activeBannerMovie.tagline}</p>
+              <div className="bms-promo-actions">
+                <button
+                  type="button"
+                  className="btn btn-primary bms-promo-cta"
+                  onClick={() => navigate(`/movie-details?id=${activeBannerMovie.id}`)}
+                >
+                  View Details &amp; Trailer
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary bms-promo-book"
+                  onClick={() => navigate(`/theatres?movieId=${activeBannerMovie.id}`)}
+                >
+                  Book tickets
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="bms-promo-arrow is-prev"
+              aria-label="Previous spotlight"
+              onClick={() =>
+                setBannerIdx(
+                  (prev) => (prev - 1 + spotlightMovies.length) % spotlightMovies.length
+                )
+              }
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className="bms-promo-arrow is-next"
+              aria-label="Next spotlight"
+              onClick={() =>
+                setBannerIdx((prev) => (prev + 1) % spotlightMovies.length)
+              }
+            >
+              ›
+            </button>
+
+            <div className="bms-promo-dots">
+              {spotlightMovies.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  aria-label={`Spotlight ${idx + 1}`}
+                  className={`bms-promo-dot${idx === bannerIdx ? ' active' : ''}`}
+                  onClick={() => setBannerIdx(idx)}
+                />
+              ))}
+            </div>
           </div>
-          <h3>No movies found</h3>
-          <p>Try searching for a different title or clearing your active filters.</p>
+        </section>
+      )}
+
+      <div className="bms-layout">
+        {/* Left Filters Sidebar */}
+        <aside className="bms-sidebar" aria-label="Movie Filters">
+          <div className="bms-sidebar-head">
+            <h2>Filters</h2>
+            {hasActiveFilters && (
+              <button type="button" className="bms-clear-all" onClick={resetFilters}>
+                Clear All
+              </button>
+            )}
+          </div>
+
+          <div className="bms-filter-card">
+            <div className="bms-filter-card-head">
+              <button
+                type="button"
+                className="bms-accordion-toggle"
+                onClick={() => toggleGroup('languages')}
+              >
+                <span className={`bms-chevron${openGroups.languages ? ' open' : ''}`}>⌄</span>
+                <span className={openGroups.languages ? 'is-open-label' : ''}>Languages</span>
+              </button>
+              <button
+                type="button"
+                className="bms-clear-link"
+                onClick={() => setSelectedLanguages([])}
+              >
+                Clear
+              </button>
+            </div>
+            {openGroups.languages && (
+              <div className="bms-chip-list">
+                {LANGUAGE_OPTIONS.map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    className={`bms-filter-chip${selectedLanguages.includes(lang) ? ' active' : ''}`}
+                    onClick={() =>
+                      setSelectedLanguages((prev) => toggleListValue(prev, lang))
+                    }
+                  >
+                    {lang}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bms-filter-card">
+            <div className="bms-filter-card-head">
+              <button
+                type="button"
+                className="bms-accordion-toggle"
+                onClick={() => toggleGroup('genres')}
+              >
+                <span className={`bms-chevron${openGroups.genres ? ' open' : ''}`}>⌄</span>
+                <span className={openGroups.genres ? 'is-open-label' : ''}>Genres</span>
+              </button>
+              <button
+                type="button"
+                className="bms-clear-link"
+                onClick={() => setSelectedGenres([])}
+              >
+                Clear
+              </button>
+            </div>
+            {openGroups.genres && (
+              <div className="bms-chip-list">
+                {GENRE_OPTIONS.map((genre) => (
+                  <button
+                    key={genre}
+                    type="button"
+                    className={`bms-filter-chip${selectedGenres.includes(genre) ? ' active' : ''}`}
+                    onClick={() => setSelectedGenres((prev) => toggleListValue(prev, genre))}
+                  >
+                    {genre}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bms-filter-card">
+            <div className="bms-filter-card-head">
+              <button
+                type="button"
+                className="bms-accordion-toggle"
+                onClick={() => toggleGroup('formats')}
+              >
+                <span className={`bms-chevron${openGroups.formats ? ' open' : ''}`}>⌄</span>
+                <span className={openGroups.formats ? 'is-open-label' : ''}>Format</span>
+              </button>
+              <button
+                type="button"
+                className="bms-clear-link"
+                onClick={() => setSelectedFormats([])}
+              >
+                Clear
+              </button>
+            </div>
+            {openGroups.formats && (
+              <div className="bms-chip-list">
+                {FORMAT_OPTIONS.map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    className={`bms-filter-chip${selectedFormats.includes(fmt) ? ' active' : ''}`}
+                    onClick={() => setSelectedFormats((prev) => toggleListValue(prev, fmt))}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
-            onClick={resetFilters}
-            className="btn btn-secondary movies-reset-btn"
+            className="bms-browse-cinemas-btn"
+            onClick={() => navigate('/theatres')}
           >
-            Reset Filters
+            Browse by Cinemas
           </button>
-        </div>
-      )}
+        </aside>
+
+        {/* Right Catalog Content */}
+        <section className="bms-main">
+          <div className="bms-top-header">
+            <div>
+              <h1>Movies In {cityName}</h1>
+              <p className="bms-count-subtitle">
+                {filteredMovies.length}{' '}
+                {statusFilter === 'coming_soon' ? 'upcoming releases' : 'movies in cinemas'}
+              </p>
+            </div>
+
+            <div className="bms-tools-row">
+              <div className="search-box-wrap bms-search-wrap">
+                <span className="search-icon">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  id="search-input"
+                  className="search-input"
+                  placeholder="Search movies, cast, characters..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+
+              <select
+                id="sort-filter"
+                className="filter-select bms-sort-select"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+              >
+                <option value="votes-desc">Popularity</option>
+                <option value="rating-desc">Top Rated</option>
+                <option value="title-asc">Title (A-Z)</option>
+                <option value="price-asc">Price (Low to High)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Quick Language Chips Strip */}
+          <div className="bms-quick-langs" role="group" aria-label="Quick language filter">
+            {LANGUAGE_OPTIONS.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                className={`bms-lang-pill${selectedLanguages.includes(lang) ? ' active' : ''}`}
+                onClick={() => setSelectedLanguages((prev) => toggleListValue(prev, lang))}
+              >
+                {lang}
+              </button>
+            ))}
+          </div>
+
+          {/* Coming Soon Banner Strip */}
+          <button
+            type="button"
+            className="bms-coming-soon-banner"
+            onClick={() =>
+              setStatusFilter((prev) =>
+                prev === 'coming_soon' ? 'now_showing' : 'coming_soon'
+              )
+            }
+          >
+            <div className="bms-cs-left">
+              <strong>{statusFilter === 'coming_soon' ? 'Now Showing' : 'Coming Soon'}</strong>
+              <span className="bms-cs-count">
+                {statusFilter === 'coming_soon'
+                  ? 'Return to movies in cinemas'
+                  : `${comingSoonCount} Upcoming Titles`}
+              </span>
+            </div>
+            <span className="bms-cs-action">
+              {statusFilter === 'coming_soon'
+                ? 'Explore Now Showing ›'
+                : 'Explore Upcoming Movies ›'}
+            </span>
+          </button>
+
+          {filteredMovies.length > 0 ? (
+            <div className="bms-movie-grid" id="movies-catalog-grid">
+              {filteredMovies.map((m, idx) => {
+                const isUpcoming = m.status === 'coming_soon';
+                const languagesFormatted = (m.language || 'Hindi').replace(/\s*•\s*/g, ', ');
+
+                return (
+                  <a
+                    key={m.id}
+                    href={`/movie-details?id=${m.id}`}
+                    className="bms-movie-card"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(`/movie-details?id=${m.id}`);
+                    }}
+                  >
+                    <div className="bms-poster-frame">
+                      {idx === 0 && !isUpcoming && (
+                        <span className="bms-promoted-pill">PROMOTED</span>
+                      )}
+                      <img
+                        src={normalizeAssetPath(m.poster_path)}
+                        alt={m.title}
+                        className="bms-poster-img"
+                        onError={(e) => {
+                          e.currentTarget.src = FALLBACK_POSTER;
+                        }}
+                      />
+
+                      <div className="bms-poster-stats-bar">
+                        {!isUpcoming ? (
+                          <>
+                            <span className="bms-stat-rating">
+                              <span className="bms-star">★</span> {m.rating}/10
+                            </span>
+                            <span className="bms-stat-votes">{m.votesLabel || '12K Votes'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="bms-stat-likes">👍 {m.votesLabel || '50K Likes'}</span>
+                            <span className="bms-stat-votes">{m.releaseDate || 'Coming Soon'}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="bms-card-body">
+                      <h3 className="bms-card-title">{m.title}</h3>
+                      <div className="bms-card-cert">{m.certificate || 'UA13+'}</div>
+                      <div className="bms-card-langs">{languagesFormatted}</div>
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="empty-state" id="empty-state">
+              <div className="empty-icon">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
+                  <line x1="7" y1="2" x2="7" y2="22" />
+                  <line x1="17" y1="2" x2="17" y2="22" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                </svg>
+              </div>
+              <h3>No movies match your filters</h3>
+              <p>Try clearing one of your selected languages, genres, or formats.</p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="btn btn-secondary movies-reset-btn"
+              >
+                Reset All Filters
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
     </main>
   );
 }

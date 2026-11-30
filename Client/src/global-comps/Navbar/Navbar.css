@@ -272,8 +272,36 @@
   align-items: center;
 }
 
+.nav-seats-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .nav-seats-info {
   text-align: right;
+}
+
+.nav-tickets-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: rgba(255, 42, 95, 0.14);
+  border: 1px solid rgba(255, 42, 95, 0.45);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition, all 0.25s cubic-bezier(0.16, 1, 0.3, 1));
+  white-space: nowrap;
+}
+
+.nav-tickets-edit-btn:hover {
+  background: var(--accent-red, #ff2a5f);
+  border-color: var(--accent-red, #ff2a5f);
+  box-shadow: 0 4px 16px rgba(255, 42, 95, 0.45);
 }
 
 .nav-seats-info h2 {

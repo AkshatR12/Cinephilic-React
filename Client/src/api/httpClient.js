@@ -12,10 +12,13 @@ export function getRefreshToken() {
   return localStorage.getItem(REFRESH_TOKEN_KEY);
 }
 
+export const AUTH_EXPIRED_EVENT = 'cinephilic:auth-expired';
+
 export function clearAuthStorage() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_STORAGE_KEY);
+  window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
 }
 
 async function tryRefreshAccessToken() {
@@ -66,7 +69,17 @@ export async function apiRequest(path, options = {}, retry = true) {
     );
   }
 
-  if (response.status === 401 && retry && !path.startsWith('/api/v1/auth/')) {
+  const isPublicAuthPath =
+    path.startsWith('/api/v1/auth/login') ||
+    path.startsWith('/api/v1/auth/register') ||
+    path.startsWith('/api/v1/auth/google') ||
+    path.startsWith('/api/v1/auth/refresh');
+
+  if (
+    (response.status === 401 || (response.status === 403 && !path.startsWith('/api/v1/admin/'))) &&
+    retry &&
+    !isPublicAuthPath
+  ) {
     const refreshed = await tryRefreshAccessToken();
     if (refreshed) {
       return apiRequest(path, options, false);
@@ -86,7 +99,9 @@ export async function apiRequest(path, options = {}, retry = true) {
       parsed?.data && typeof parsed.data === 'object'
         ? Object.values(parsed.data).join(', ')
         : '';
-    throw new Error(fieldMsg || parsed?.message || `Request failed (${response.status})`);
+    const err = new Error(fieldMsg || parsed?.message || `Request failed (${response.status})`);
+    err.status = response.status;
+    throw err;
   }
 
   return parsed?.data ?? parsed;

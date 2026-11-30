@@ -15,8 +15,8 @@ function AppShell() {
 
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
 
-  // Auth page renders standalone (matching auth.html)
-  if (cleanPath === '/auth') {
+  // Auth and scannable QR Pass pages render standalone
+  if (cleanPath === '/auth' || cleanPath === '/pass') {
     return <AppRoutes onSeatsInfoChange={setSeatsInfo} />;
   }
 
