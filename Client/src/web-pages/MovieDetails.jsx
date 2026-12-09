@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { MOVIES_DATA } from '../data/moviesData';
+import {
+  formatMovieRating,
+  formatMovieReleaseDate,
+  getMovieBannerPath,
+  MovieService,
+} from '../data/moviesData';
 import { useRouter } from '../routes/RouterContext';
-import { FALLBACK_BANNER, FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
+import { normalizeAssetPath } from '../utils/assetPath';
 import './MovieDetails.css';
 
 function PersonAvatar({ name, photo }) {
@@ -33,6 +38,51 @@ function PersonAvatar({ name, photo }) {
   );
 }
 
+function deduplicateCastMembers(cast) {
+  const uniqueMembers = new Map();
+
+  (Array.isArray(cast) ? cast : []).forEach((member) => {
+    const name = member?.name?.trim();
+    if (!name) return;
+
+    const personId =
+      member.personId ?? member.person_id ?? member.tmdbPersonId ?? member.tmdb_person_id;
+    const key =
+      personId !== undefined && personId !== null
+        ? `person:${personId}`
+        : `name:${name.toLocaleLowerCase()}`;
+    const existing = uniqueMembers.get(key);
+
+    if (!existing) {
+      uniqueMembers.set(key, { ...member, name });
+      return;
+    }
+
+    const characters = [existing.character, member.character]
+      .filter(Boolean)
+      .map((character) => character.trim());
+    const uniqueCharacters = characters.filter(
+      (character, index) =>
+        characters.findIndex(
+          (other) => other.toLocaleLowerCase() === character.toLocaleLowerCase()
+        ) === index
+    );
+
+    uniqueMembers.set(key, {
+      ...existing,
+      photo:
+        existing.photo ||
+        member.photo ||
+        existing.profile_path ||
+        member.profile_path ||
+        '',
+      character: uniqueCharacters.join(' / '),
+    });
+  });
+
+  return [...uniqueMembers.values()];
+}
+
 const REVIEWS_STORAGE_KEY = 'cinephilic_user_reviews_v1';
 
 function readStoredReviews(movieId) {
@@ -47,8 +97,13 @@ function readStoredReviews(movieId) {
 export default function MovieDetails() {
   const { searchParams, navigate } = useRouter();
   const auth = useAuth();
+  const [movie, setMovie] = useState(null);
+  const [relatedMovies, setRelatedMovies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);
+  const [backdropFailed, setBackdropFailed] = useState(false);
 
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [reviewRating, setReviewRating] = useState('9/10');
@@ -61,18 +116,51 @@ export default function MovieDetails() {
 
   const movieIdParam = searchParams.get('id') || searchParams.get('movieId');
 
-  const movie = useMemo(() => {
-    if (!movieIdParam) return MOVIES_DATA[0];
-    const numId = parseInt(movieIdParam, 10);
-    return MOVIES_DATA.find((m) => m.id === numId) || MOVIES_DATA[0];
+  useEffect(() => {
+    let cancelled = false;
+    setMovie(null);
+    setRelatedMovies([]);
+    setLoadError('');
+    setLoading(true);
+
+    if (!movieIdParam || !/^\d+$/.test(movieIdParam)) {
+      setLoadError('A valid movie ID is required.');
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    MovieService.getMoviePageData(movieIdParam)
+      .then(({ movie: detail, movies }) => {
+        if (cancelled) return;
+        setMovie(detail);
+        setRelatedMovies(movies.filter((item) => item.id !== detail.id).slice(0, 4));
+      })
+      .catch((error) => {
+        if (!cancelled) setLoadError(error.message || 'Unable to load movie details.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [movieIdParam]);
 
   const [customReviews, setCustomReviews] = useState(() => readStoredReviews(movie?.id));
+  const uniqueCast = useMemo(
+    () => deduplicateCastMembers(movie?.cast),
+    [movie?.cast]
+  );
 
   useEffect(() => {
     setCustomReviews(readStoredReviews(movie?.id));
     setReviewFormOpen(false);
     setReviewComment('');
+    setTrailerOpen(false);
+    setBackdropFailed(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [movie?.id]);
 
@@ -91,24 +179,57 @@ export default function MovieDetails() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [trailerOpen]);
 
-  const relatedMovies = useMemo(
-    () => MOVIES_DATA.filter((m) => m.id !== movie?.id).slice(0, 4),
-    [movie?.id]
-  );
-
-  if (!movie) return null;
+  if (loading || (movie && String(movie.id) !== movieIdParam)) {
+    return (
+      <main className="bms-details-page container" role="status">
+        Loading movie details...
+      </main>
+    );
+  }
+  if (loadError) {
+    return (
+      <main className="bms-details-page container">
+        <p className="empty-state" role="alert">
+          Movie details could not be loaded: {loadError}
+        </p>
+      </main>
+    );
+  }
+  if (!movie) {
+    return (
+      <main className="bms-details-page container">
+        <p className="empty-state" role="alert">Movie not found.</p>
+      </main>
+    );
+  }
 
   const isUpcoming = movie.status === 'coming_soon';
-  const backdropUrl = normalizeAssetPath(movie.backdrop_path || movie.banner_path, FALLBACK_BANNER);
-  const formatsText = (movie.format || '2D').replace(/\s*•\s*/g, ', ');
-  const genresText = Array.isArray(movie.genre) ? movie.genre.join(', ') : 'Cinema';
-  const languagesText = (movie.language || 'Hindi').replace(/\s*•\s*/g, ', ');
+  const isBookable = movie.status === 'now_showing' && !movie.bookingUnavailable;
+  const heroBannerPath = getMovieBannerPath(movie);
+  const heroImageUrl = heroBannerPath
+    ? normalizeAssetPath(heroBannerPath, '')
+    : '';
+  const posterUrl = movie.poster_path ? normalizeAssetPath(movie.poster_path, '') : '';
+  const formatsText = (movie.format || '').replace(/\s*•\s*/g, ', ');
+  const genresText = Array.isArray(movie.genre) ? movie.genre.join(', ') : '';
+  const languagesText = (movie.language || '').replace(/\s*•\s*/g, ', ');
+  const releaseDateText = formatMovieReleaseDate(movie.releaseDate) || movie.year || '';
+  const specsText = [
+    movie.runtime,
+    genresText,
+    movie.certificate,
+    releaseDateText,
+  ]
+    .filter(Boolean)
+    .join(' • ');
 
   const allReviews = [...customReviews, ...(movie.reviews || [])];
   const crewMembers =
     movie.crew && movie.crew.length > 0
       ? movie.crew
-      : [{ name: movie.director || 'Film Director', role: 'Director', photo: '' }];
+      : movie.director
+        ? [{ name: movie.director, role: 'Director', photo: '' }]
+        : [];
 
   const handleReviewSubmit = (e) => {
     e.preventDefault();
@@ -148,11 +269,17 @@ export default function MovieDetails() {
           <div className="container bms-sticky-inner">
             <div>
               <strong>{movie.title}</strong>
-              <span className="bms-sticky-sub">
-                ★ {movie.rating}/10 &bull; {movie.certificate || 'UA13+'}
-              </span>
+              {(movie.rating != null || movie.certificate) && (
+                <span className="bms-sticky-sub">
+                  {movie.rating != null
+                    ? `★ ${formatMovieRating(movie)}`
+                    : ''}
+                  {movie.rating != null && movie.certificate ? ' • ' : ''}
+                  {movie.certificate || ''}
+                </span>
+              )}
             </div>
-            {!isUpcoming ? (
+            {isBookable ? (
               <button
                 type="button"
                 className="btn btn-primary bms-sticky-book-btn"
@@ -160,7 +287,7 @@ export default function MovieDetails() {
               >
                 Book tickets
               </button>
-            ) : (
+            ) : isUpcoming && movie.trailer_key ? (
               <button
                 type="button"
                 className="btn btn-secondary bms-sticky-book-btn"
@@ -168,38 +295,55 @@ export default function MovieDetails() {
               >
                 ▶ Watch Trailer
               </button>
-            )}
+            ) : null}
           </div>
         </div>
       )}
 
       {/* BookMyShow Full-Bleed Dark Hero Banner */}
-      <section
-        className="bms-hero-band"
-        style={{ backgroundImage: `url('${backdropUrl}')` }}
-      >
+      <section className="bms-hero-band">
+        {heroImageUrl && !backdropFailed && (
+          <img
+            key={`${movie.id}-${heroImageUrl}`}
+            src={heroImageUrl}
+            alt=""
+            aria-hidden="true"
+            className="bms-hero-backdrop"
+            onError={() => setBackdropFailed(true)}
+          />
+        )}
         <div className="bms-hero-scrim" />
         <div className="container bms-hero-inner">
           {/* Poster Card with Centered Trailer Button & "In cinemas" Bar */}
           <div className="bms-hero-poster-card">
-            <img
-              src={normalizeAssetPath(movie.poster_path)}
-              alt={movie.title}
-              className="bms-hero-poster-img"
-              onError={(e) => {
-                e.currentTarget.src = FALLBACK_POSTER;
-              }}
-            />
-            <button
-              type="button"
-              id="open-trailer-btn"
-              className="bms-poster-trailer-btn"
-              onClick={() => setTrailerOpen(true)}
-            >
-              ▶ Trailer
-            </button>
+            {posterUrl && (
+              <img
+                src={posterUrl}
+                alt={movie.title}
+                className="bms-hero-poster-img"
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            )}
+            {movie.trailer_key && (
+              <button
+                type="button"
+                id="open-trailer-btn"
+                className="bms-poster-trailer-btn"
+                onClick={() => setTrailerOpen(true)}
+              >
+                ▶ Trailer
+              </button>
+            )}
             <div className="bms-poster-cinema-strip">
-              {isUpcoming ? `Releasing ${movie.releaseDate || 'Soon'}` : 'In cinemas'}
+              {isUpcoming
+                ? `Releasing ${releaseDateText || 'Soon'}`
+                : isBookable
+                  ? 'In cinemas'
+                  : releaseDateText
+                    ? `Released ${releaseDateText}`
+                    : 'Release date unavailable'}
             </div>
           </div>
 
@@ -216,8 +360,16 @@ export default function MovieDetails() {
                 }
               >
                 <span className="bms-rating-star">★</span>
-                <strong>{movie.rating}/10</strong>
-                <span className="bms-votes-link">({movie.votesLabel || '25K+ Votes'}) ›</span>
+                <strong>
+                  {movie.rating != null
+                    ? formatMovieRating(movie)
+                    : 'Not rated'}
+                </strong>
+                {(movie.votesLabel || movie.votesCount != null) && (
+                  <span className="bms-votes-link">
+                    ({movie.votesLabel || `${movie.votesCount} Votes`}) ›
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -230,19 +382,15 @@ export default function MovieDetails() {
                 Rate now
               </button>
             </div>
-
             <div className="bms-chip-meta-row">
-              <span className="bms-meta-chip">{formatsText}</span>
-              <span className="bms-meta-chip">{languagesText}</span>
+              {formatsText && <span className="bms-meta-chip">{formatsText}</span>}
+              {languagesText && <span className="bms-meta-chip">{languagesText}</span>}
             </div>
 
-            <p className="bms-specs-line">
-              {movie.runtime} &bull; {genresText} &bull; {movie.certificate || 'UA13+'} &bull;{' '}
-              {movie.releaseDate || movie.year}
-            </p>
+            {specsText && <p className="bms-specs-line">{specsText}</p>}
 
             <div className="bms-hero-cta-row">
-              {!isUpcoming ? (
+              {isBookable ? (
                 <button
                   type="button"
                   className="btn btn-primary bms-book-btn"
@@ -250,7 +398,7 @@ export default function MovieDetails() {
                 >
                   Book tickets
                 </button>
-              ) : (
+              ) : isUpcoming && movie.trailer_key ? (
                 <button
                   type="button"
                   className="btn btn-primary bms-book-btn"
@@ -258,6 +406,11 @@ export default function MovieDetails() {
                 >
                   ▶ Watch Trailer
                 </button>
+              ) : null}
+              {movie.bookingUnavailable && (
+                <p className="bms-booking-unavailable-note" role="status">
+                  Tickets are not available to book in Cinephilic yet.
+                </p>
               )}
             </div>
           </div>
@@ -307,29 +460,35 @@ export default function MovieDetails() {
             </button>
           </div>
           <div className="bms-people-track" id="cast-grid" ref={castTrackRef}>
-            {(movie.cast || []).map((member, idx) => (
-              <div key={`${member.name}-${idx}`} className="bms-person-card">
+            {uniqueCast.map((member) => (
+              <div
+                key={member.personId || member.person_id || member.name}
+                className="bms-person-card"
+              >
                 <PersonAvatar name={member.name} photo={member.photo} />
                 <div className="bms-person-name">{member.name}</div>
-                <div className="bms-person-role">as {member.character}</div>
+                {member.character && (
+                  <div className="bms-person-role">as {member.character}</div>
+                )}
               </div>
             ))}
           </div>
         </section>
 
-        {/* Crew */}
-        <section className="bms-section">
-          <h2 className="bms-section-heading">Crew</h2>
-          <div className="bms-people-track">
-            {crewMembers.map((member, idx) => (
-              <div key={`${member.name}-${idx}`} className="bms-person-card">
-                <PersonAvatar name={member.name} photo={member.photo} />
-                <div className="bms-person-name">{member.name}</div>
-                <div className="bms-person-role">{member.role}</div>
-              </div>
-            ))}
-          </div>
-        </section>
+        {crewMembers.length > 0 && (
+          <section className="bms-section">
+            <h2 className="bms-section-heading">Crew</h2>
+            <div className="bms-people-track">
+              {crewMembers.map((member, idx) => (
+                <div key={`${member.name}-${idx}`} className="bms-person-card">
+                  <PersonAvatar name={member.name} photo={member.photo} />
+                  <div className="bms-person-name">{member.name}</div>
+                  <div className="bms-person-role">{member.role}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Top Reviews */}
         <section className="bms-section" id="top-reviews">
@@ -349,7 +508,11 @@ export default function MovieDetails() {
             </div>
           </div>
 
-          <p className="bms-reviews-summary-note">Summary of audience ratings &amp; reviews</p>
+          {movie.ratingKind !== 'demo' && (
+            <p className="bms-reviews-summary-note">
+              Summary of audience ratings &amp; reviews
+            </p>
+          )}
 
           {Array.isArray(movie.reviewTags) && movie.reviewTags.length > 0 && (
             <div className="bms-review-tags-row">
@@ -485,16 +648,19 @@ export default function MovieDetails() {
                 }}
               >
                 <div className="bms-related-poster-wrap">
-                  <img
-                    src={normalizeAssetPath(other.poster_path)}
-                    alt={other.title}
-                    onError={(e) => {
-                      e.currentTarget.src = FALLBACK_POSTER;
-                    }}
-                  />
+                  {other.poster_path && (
+                    <img
+                      src={normalizeAssetPath(other.poster_path, '')}
+                      alt={other.title}
+                      onError={(event) => {
+                        event.currentTarget.hidden = true;
+                      }}
+                    />
+                  )}
                   <div className="bms-related-stats">
-                    <span>★ {other.rating}/10</span>
-                    <span>{other.votesLabel}</span>
+                    {other.rating != null && (
+                      <span>★ {formatMovieRating(other)}</span>
+                    )}
                   </div>
                 </div>
                 <h3>{other.title}</h3>
@@ -527,7 +693,7 @@ export default function MovieDetails() {
               <iframe
                 id="trailer-iframe"
                 title={`${movie.title} Trailer`}
-                src={`https://www.youtube.com/embed/${movie.trailer_key || 'Way9Dexny3w'}?autoplay=1`}
+                src={`https://www.youtube.com/embed/${movie.trailer_key}?autoplay=1`}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
               />

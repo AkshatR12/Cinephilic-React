@@ -1,15 +1,49 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from '../../routes/RouterContext';
-import { FALLBACK_BANNER, normalizeAssetPath } from '../../utils/assetPath';
+import {
+  formatMovieRating,
+  formatMovieReleaseDate,
+  getMovieBannerPath,
+  getMovieRatingSortValue,
+} from '../../data/moviesData';
+import { normalizeAssetPath } from '../../utils/assetPath';
 
 export default function HeroBanner({ movies = [] }) {
   const { navigate } = useRouter();
-  const slides = movies.filter((m) => m.banner_path).slice(0, 6);
+  const nowShowing = movies
+    .filter((movie) => movie.status === 'now_showing' && getMovieBannerPath(movie))
+    .sort((a, b) => getMovieRatingSortValue(b) - getMovieRatingSortValue(a));
+  const comingSoon = movies
+    .filter((movie) => movie.status === 'coming_soon' && getMovieBannerPath(movie))
+    .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+  const slides = [];
+  const slideCount = Math.max(nowShowing.length, comingSoon.length);
+  for (let i = 0; i < slideCount && slides.length < 6; i += 1) {
+    if (nowShowing[i]) slides.push(nowShowing[i]);
+    if (comingSoon[i] && slides.length < 6) slides.push(comingSoon[i]);
+  }
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [backdropFailed, setBackdropFailed] = useState(false);
 
   const count = slides.length;
   const activeIndex = count > 0 ? index % count : 0;
+  const activeMovie = slides[activeIndex];
+  const bannerPath = activeMovie ? getMovieBannerPath(activeMovie) : '';
+  const imageUrl = bannerPath
+    ? normalizeAssetPath(bannerPath, '')
+    : '';
+  const isUpcoming = activeMovie?.status === 'coming_soon';
+  const releaseDate = isUpcoming
+    ? formatMovieReleaseDate(activeMovie.releaseDate)
+    : '';
+  const languagesAndFormats = isUpcoming
+    ? [activeMovie.language, Array.isArray(activeMovie.genre) ? activeMovie.genre.slice(0, 2).join(' • ') : '']
+        .filter(Boolean)
+        .join(' • ')
+    : [activeMovie?.language, activeMovie?.format]
+        .filter(Boolean)
+        .join(' • ');
 
   useEffect(() => {
     if (count <= 1 || paused) return undefined;
@@ -17,9 +51,12 @@ export default function HeroBanner({ movies = [] }) {
     return () => clearInterval(id);
   }, [count, paused]);
 
+  useEffect(() => {
+    setBackdropFailed(false);
+  }, [activeMovie?.id]);
+
   if (count === 0) return null;
 
-  const activeMovie = slides[activeIndex];
   const step = (delta) => setIndex((i) => (i + delta + count) % count);
 
   return (
@@ -30,41 +67,54 @@ export default function HeroBanner({ movies = [] }) {
       onMouseLeave={() => setPaused(false)}
     >
       <div className="home-hero-frame">
-        <img
-          key={activeMovie.id}
-          src={normalizeAssetPath(activeMovie.banner_path, FALLBACK_BANNER)}
-          alt={activeMovie.title}
-          className="home-hero-bg"
-          onError={(e) => {
-            if (e.currentTarget.src !== FALLBACK_BANNER) {
-              e.currentTarget.src = FALLBACK_BANNER;
-            }
-          }}
-        />
+        {imageUrl && !backdropFailed && (
+          <img
+            key={activeMovie.id}
+            src={imageUrl}
+            alt={activeMovie.title}
+            className="home-hero-bg"
+            onError={() => setBackdropFailed(true)}
+          />
+        )}
         <div className="home-hero-scrim" />
 
         <div className="home-hero-content">
           <div className="home-hero-meta">
             <span className="home-pill-accent">
-              {activeMovie.status === 'coming_soon' ? 'Coming Soon' : 'Now Showing'}
+              {activeMovie.status === 'coming_soon'
+                ? 'Coming Soon'
+                : activeMovie.status === 'now_showing'
+                  ? 'Now Showing'
+                  : 'In Catalogue'}
             </span>
-            <span className="home-pill-rating">★ {activeMovie.rating} / 10</span>
-            <span className="home-pill-muted">
-              {activeMovie.language} • {activeMovie.format || 'IMAX'}
-            </span>
+            {activeMovie.rating != null && (
+              <span className="home-pill-rating">
+                ★ {formatMovieRating(activeMovie)}
+              </span>
+            )}
+            {isUpcoming && releaseDate && (
+              <span className="home-pill-muted">Releasing {releaseDate}</span>
+            )}
+            {languagesAndFormats && (
+              <span className="home-pill-muted">{languagesAndFormats}</span>
+            )}
           </div>
 
           <h1 className="home-hero-title">{activeMovie.title}</h1>
-          {activeMovie.tagline && <p className="home-hero-tagline">{activeMovie.tagline}</p>}
+          <p className="home-hero-tagline">
+            {activeMovie.overview || activeMovie.tagline || ''}
+          </p>
 
           <div className="home-hero-actions">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => navigate(`/theatres?movieId=${activeMovie.id}`)}
-            >
-              Book Tickets →
-            </button>
+            {activeMovie.status === 'now_showing' && !activeMovie.bookingUnavailable && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => navigate(`/theatres?movieId=${activeMovie.id}`)}
+              >
+                Book Tickets →
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-secondary"

@@ -8,6 +8,8 @@ import com.example.cinephilic.users.UserDtos.UserProfile;
 import com.example.cinephilic.users.UserRepository;
 import com.example.cinephilic.users.UserService;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -16,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -23,6 +27,8 @@ import java.util.Map;
 @Service
 @RequiredArgsConstructor
 public class AuthService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final UserService userService;
@@ -146,8 +152,13 @@ public class AuthService {
             return body;
         } catch (UnauthorizedException ex) {
             throw ex;
-        } catch (Exception ex) {
-            throw new UnauthorizedException("Invalid or expired Google token");
+        } catch (RestClientResponseException ex) {
+            int status = ex.getStatusCode().value();
+            log.warn("Google token verification endpoint returned HTTP {}", status);
+            throw new UnauthorizedException("Google rejected the sign-in token (HTTP " + status + ")");
+        } catch (RestClientException ex) {
+            log.error("Google token verification request failed ({})", ex.getClass().getSimpleName());
+            throw new UnauthorizedException("Could not reach Google to verify the sign-in token");
         }
     }
 

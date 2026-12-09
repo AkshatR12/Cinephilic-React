@@ -185,6 +185,10 @@
   margin-bottom: 22px;
 }
 
+.home-coming-soon-head {
+  margin-top: 40px;
+}
+
 .home-subtitle {
   color: var(--text-muted, #94a3b8);
   font-size: 0.88rem;

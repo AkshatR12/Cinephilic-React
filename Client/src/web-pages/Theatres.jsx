@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { MOVIES_DATA } from '../data/moviesData';
+import { MOVIES_DATA, MovieService } from '../data/moviesData';
 import { CITY_THEATRES } from '../data/theatresData';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
@@ -105,12 +105,27 @@ export default function Theatres() {
   const [favorites, setFavorites] = useState({});
 
   const [detectingLocation, setDetectingLocation] = useState(false);
+  const [catalogMovies, setCatalogMovies] = useState(MOVIES_DATA);
+
+  useEffect(() => {
+    let cancelled = false;
+    MovieService.getAllMovies()
+      .then((catalog) => {
+        if (!cancelled) setCatalogMovies(catalog);
+      })
+      .catch(() => {
+        if (!cancelled) setCatalogMovies(MOVIES_DATA);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const movieIdParam = searchParams.get('movieId') || searchParams.get('id') || '101';
   const selectedMovie = useMemo(() => {
     const numId = parseInt(movieIdParam, 10);
-    return MOVIES_DATA.find((m) => m.id === numId) || MOVIES_DATA[0];
-  }, [movieIdParam]);
+    return catalogMovies.find((m) => m.id === numId) || catalogMovies[0] || MOVIES_DATA[0];
+  }, [catalogMovies, movieIdParam]);
 
   const movieLanguages = useMemo(
     () =>
@@ -155,6 +170,7 @@ export default function Theatres() {
   }, []);
 
   const filteredTheatres = useMemo(() => {
+    if (selectedMovie?.bookingUnavailable) return [];
     const cityList = CITY_THEATRES[currentCity] || CITY_THEATRES.Chandigarh;
     const q = searchText.trim().toLowerCase();
 
@@ -240,6 +256,7 @@ export default function Theatres() {
       return scoreB - scoreA;
     });
   }, [
+    selectedMovie?.bookingUnavailable,
     currentCity,
     searchText,
     selectedPriceRanges,
@@ -338,7 +355,7 @@ export default function Theatres() {
   };
 
   const goToSeatsForShow = (theatre, preferredShow = null) => {
-    if (!theatre || !selectedMovie) return;
+    if (!theatre || !selectedMovie || selectedMovie.bookingUnavailable) return;
     const picked = preferredShow || theatre.visibleShows?.[0] || theatre.baseShows?.[0];
     const timeVal = picked?.time || theatre.times?.[0] || '06:45 PM';
     const url = `/seats?movieId=${selectedMovie.id}&theatreId=${
@@ -420,6 +437,13 @@ export default function Theatres() {
             </a>
           </div>
         </header>
+      )}
+
+      {selectedMovie?.bookingUnavailable && (
+        <section className="empty-state" role="status" aria-live="polite">
+          <h2>Tickets are not available to book in Cinephilic yet.</h2>
+          <p>No cinema or showtime availability was returned for this movie.</p>
+        </section>
       )}
 
       {/* 7-Day Date Strip + BookMyShow Segmented Dropdown Filters */}

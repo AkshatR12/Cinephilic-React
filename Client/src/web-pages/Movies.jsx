@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { MOVIES_DATA } from '../data/moviesData';
+import {
+  formatMovieRating,
+  formatMovieReleaseDate,
+  getMovieRatingSortValue,
+  getMovieBannerPath,
+  MovieService,
+} from '../data/moviesData';
 import { useRouter } from '../routes/RouterContext';
-import { FALLBACK_BANNER, FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
+import { normalizeAssetPath } from '../utils/assetPath';
 import './Movies.css';
 
 const LANGUAGE_OPTIONS = ['Hindi', 'English', 'Punjabi', 'Tamil', 'Telugu', 'Japanese'];
@@ -36,9 +42,42 @@ export default function Movies() {
   const cityName =
     auth?.user?.city || localStorage.getItem('cinephilic_location') || 'Chandigarh';
 
+  const [movies, setMovies] = useState([]);
+  const [catalogError, setCatalogError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [bannerBackdropFailed, setBannerBackdropFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    MovieService.getAllMovies()
+      .then((catalog) => {
+        if (!cancelled) setMovies(catalog);
+      })
+      .catch((error) => {
+        if (!cancelled) setCatalogError(error.message || 'Unable to load movies.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const spotlightMovies = useMemo(
-    () => MOVIES_DATA.filter((m) => m.status === 'now_showing').slice(0, 5),
-    []
+    () =>
+      movies
+        .filter(
+          (movie) =>
+            getMovieBannerPath(movie) &&
+            (movie.status === 'now_showing' ||
+              movie.status === 'coming_soon' ||
+              movie.homeNowShowingReplacement)
+        )
+        .slice(0, 5),
+    [movies]
   );
   const [bannerIdx, setBannerIdx] = useState(0);
 
@@ -64,6 +103,15 @@ export default function Movies() {
     return () => clearInterval(timer);
   }, [spotlightMovies.length]);
 
+  const activeBannerMovie =
+    spotlightMovies.length > 0
+      ? spotlightMovies[bannerIdx % spotlightMovies.length]
+      : null;
+
+  useEffect(() => {
+    setBannerBackdropFailed(false);
+  }, [activeBannerMovie?.id]);
+
   useEffect(() => {
     const tab = searchParams.get('tab') || searchParams.get('status');
     const lang = searchParams.get('lang') || searchParams.get('language');
@@ -82,15 +130,18 @@ export default function Movies() {
   }, [searchParams]);
 
   const comingSoonCount = useMemo(
-    () => MOVIES_DATA.filter((m) => m.status === 'coming_soon').length,
-    []
+    () => movies.filter((movie) => movie.status === 'coming_soon').length,
+    [movies]
   );
 
   const filteredMovies = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
 
-    const list = MOVIES_DATA.filter((movie) => {
-      const matchStatus = statusFilter === 'all' || movie.status === statusFilter;
+    const list = movies.filter((movie) => {
+      const matchStatus =
+        statusFilter === 'all' ||
+        movie.status === statusFilter ||
+        (statusFilter === 'now_showing' && movie.homeNowShowingReplacement);
 
       const matchSearch =
         !q ||
@@ -129,7 +180,9 @@ export default function Movies() {
       return [...list].sort((a, b) => (b.votesCount || 0) - (a.votesCount || 0));
     }
     if (sortBy === 'rating-desc') {
-      return [...list].sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      return [...list].sort(
+        (a, b) => getMovieRatingSortValue(b) - getMovieRatingSortValue(a)
+      );
     }
     if (sortBy === 'title-asc') {
       return [...list].sort((a, b) => a.title.localeCompare(b.title));
@@ -138,7 +191,7 @@ export default function Movies() {
       return [...list].sort((a, b) => (a.price || 280) - (b.price || 280));
     }
     return list;
-  }, [statusFilter, searchQuery, selectedLanguages, selectedGenres, selectedFormats, sortBy]);
+  }, [movies, statusFilter, searchQuery, selectedLanguages, selectedGenres, selectedFormats, sortBy]);
 
   const hasActiveFilters =
     selectedLanguages.length > 0 ||
@@ -157,35 +210,46 @@ export default function Movies() {
   const toggleGroup = (key) =>
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const activeBannerMovie = spotlightMovies[bannerIdx % spotlightMovies.length];
+  const bannerPath = activeBannerMovie ? getMovieBannerPath(activeBannerMovie) : '';
+  const bannerImageUrl = bannerPath
+    ? normalizeAssetPath(bannerPath, '')
+    : '';
 
   return (
     <main className="container movies-page bms-movies-page">
+      {catalogError && (
+        <p className="empty-state" role="alert">
+          Movie catalogue could not be loaded: {catalogError}
+        </p>
+      )}
+      {loading && <p className="bms-count-subtitle" role="status">Loading movie catalogue...</p>}
       {/* Top Spotlight Banner Carousel (BookMyShow Style) */}
       {activeBannerMovie && (
         <section className="bms-promo-carousel" aria-label="Spotlight Movies">
           <div className="bms-promo-slide">
-            <img
-              key={activeBannerMovie.id}
-              src={normalizeAssetPath(activeBannerMovie.banner_path, FALLBACK_BANNER)}
-              alt={activeBannerMovie.title}
-              className="bms-promo-bg"
-              onError={(e) => {
-                if (e.currentTarget.src !== FALLBACK_BANNER) {
-                  e.currentTarget.src = FALLBACK_BANNER;
-                }
-              }}
-            />
+            {bannerImageUrl && !bannerBackdropFailed && (
+              <img
+                key={activeBannerMovie.id}
+                src={bannerImageUrl}
+                alt={activeBannerMovie.title}
+                className="bms-promo-bg"
+                onError={() => setBannerBackdropFailed(true)}
+              />
+            )}
             <div className="bms-promo-overlay" />
 
             <div className="bms-promo-content">
               <div className="bms-promo-badges">
                 <span className="bms-promo-kicker">TRENDING IN {cityName.toUpperCase()}</span>
-                <span className="bms-promo-rating">★ {activeBannerMovie.rating}/10</span>
-                <span className="bms-promo-cert">{activeBannerMovie.certificate}</span>
+                <span className="bms-promo-rating">
+                  ★ {formatMovieRating(activeBannerMovie)}
+                </span>
+                {activeBannerMovie.certificate && (
+                  <span className="bms-promo-cert">{activeBannerMovie.certificate}</span>
+                )}
               </div>
               <h2>{activeBannerMovie.title}</h2>
-              <p>{activeBannerMovie.tagline}</p>
+              {activeBannerMovie.tagline && <p>{activeBannerMovie.tagline}</p>}
               <div className="bms-promo-actions">
                 <button
                   type="button"
@@ -194,13 +258,16 @@ export default function Movies() {
                 >
                   View Details &amp; Trailer
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary bms-promo-book"
-                  onClick={() => navigate(`/theatres?movieId=${activeBannerMovie.id}`)}
-                >
-                  Book tickets
-                </button>
+                {activeBannerMovie.status === 'now_showing' &&
+                  !activeBannerMovie.bookingUnavailable && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary bms-promo-book"
+                    onClick={() => navigate(`/theatres?movieId=${activeBannerMovie.id}`)}
+                  >
+                    Book tickets
+                  </button>
+                )}
               </div>
             </div>
 
@@ -456,11 +523,13 @@ export default function Movies() {
             </span>
           </button>
 
-          {filteredMovies.length > 0 ? (
+          {loading ? (
+            <p className="bms-count-subtitle" role="status">Loading movies...</p>
+          ) : filteredMovies.length > 0 ? (
             <div className="bms-movie-grid" id="movies-catalog-grid">
               {filteredMovies.map((m, idx) => {
                 const isUpcoming = m.status === 'coming_soon';
-                const languagesFormatted = (m.language || 'Hindi').replace(/\s*•\s*/g, ', ');
+                const languagesFormatted = (m.language || '').replace(/\s*•\s*/g, ', ');
 
                 return (
                   <a
@@ -476,35 +545,41 @@ export default function Movies() {
                       {idx === 0 && !isUpcoming && (
                         <span className="bms-promoted-pill">PROMOTED</span>
                       )}
-                      <img
-                        src={normalizeAssetPath(m.poster_path)}
-                        alt={m.title}
-                        className="bms-poster-img"
-                        onError={(e) => {
-                          e.currentTarget.src = FALLBACK_POSTER;
-                        }}
-                      />
+                      {m.poster_path && (
+                        <img
+                          src={normalizeAssetPath(m.poster_path, '')}
+                          alt={m.title}
+                          className="bms-poster-img"
+                          onError={(event) => {
+                            event.currentTarget.hidden = true;
+                          }}
+                        />
+                      )}
 
                       <div className="bms-poster-stats-bar">
                         {!isUpcoming ? (
                           <>
-                            <span className="bms-stat-rating">
-                              <span className="bms-star">★</span> {m.rating}/10
-                            </span>
-                            <span className="bms-stat-votes">{m.votesLabel || '12K Votes'}</span>
+                            {m.rating != null && (
+                              <span className="bms-stat-rating">
+                                <span className="bms-star">★</span>{' '}
+                                {formatMovieRating(m)}
+                              </span>
+                            )}
+                            {m.votesLabel && (
+                              <span className="bms-stat-votes">{m.votesLabel}</span>
+                            )}
                           </>
-                        ) : (
-                          <>
-                            <span className="bms-stat-likes">👍 {m.votesLabel || '50K Likes'}</span>
-                            <span className="bms-stat-votes">{m.releaseDate || 'Coming Soon'}</span>
-                          </>
+                        ) : catalogError ? null : (
+                          <span className="bms-stat-votes">
+                            {formatMovieReleaseDate(m.releaseDate) || 'Release date unavailable'}
+                          </span>
                         )}
                       </div>
                     </div>
 
                     <div className="bms-card-body">
                       <h3 className="bms-card-title">{m.title}</h3>
-                      <div className="bms-card-cert">{m.certificate || 'UA13+'}</div>
+                      {m.certificate && <div className="bms-card-cert">{m.certificate}</div>}
                       <div className="bms-card-langs">{languagesFormatted}</div>
                     </div>
                   </a>
