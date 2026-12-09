@@ -294,9 +294,27 @@
   box-shadow: 0 4px 12px rgba(255, 42, 95, 0.35);
 }
 
-.bms-browse-cinemas-btn {
+.bms-location-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: 12px;
+  background: var(--bg-card, #121624);
+}
+
+.bms-location-current {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.82rem;
+}
+
+.bms-location-current strong {
+  color: #fff;
+}
+
+.bms-detect-location-btn {
   width: 100%;
-  margin-top: 4px;
   padding: 11px 16px;
   border-radius: 10px;
   background: transparent;
@@ -307,10 +325,49 @@
   transition: var(--transition);
 }
 
-.bms-browse-cinemas-btn:hover {
+.bms-detect-location-btn:hover:not(:disabled) {
   background: var(--accent-red, #ff2a5f);
   color: #ffffff;
   box-shadow: 0 8px 22px rgba(255, 42, 95, 0.35);
+}
+
+.bms-detect-location-btn:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.bms-city-select-label {
+  color: var(--text-muted, #94a3b8);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.bms-city-select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(8, 9, 17, 0.7);
+  color: #e2e8f0;
+  font-size: 0.85rem;
+}
+
+.bms-city-select:focus {
+  border-color: var(--accent-red, #ff2a5f);
+  outline: 2px solid rgba(255, 42, 95, 0.25);
+}
+
+.bms-location-feedback {
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.bms-location-feedback-success {
+  color: #86efac;
+}
+
+.bms-location-feedback-error {
+  color: #fca5a5;
 }
 
 /* Right Main Column */

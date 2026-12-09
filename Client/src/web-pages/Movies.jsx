@@ -7,10 +7,13 @@ import {
   getMovieBannerPath,
   MovieService,
 } from '../data/moviesData';
+import { CITY_THEATRES } from '../data/theatresData';
 import { useRouter } from '../routes/RouterContext';
 import { normalizeAssetPath } from '../utils/assetPath';
+import { detectGpsLocation, matchNearestTheatreCity } from '../utils/geolocation';
 import './Movies.css';
 
+const CITY_OPTIONS = Object.keys(CITY_THEATRES);
 const LANGUAGE_OPTIONS = ['Hindi', 'English', 'Punjabi', 'Tamil', 'Telugu', 'Japanese'];
 const GENRE_OPTIONS = [
   'Action',
@@ -38,9 +41,14 @@ function toggleListValue(list, value) {
 export default function Movies() {
   const auth = useAuth();
   const { searchParams, navigate } = useRouter();
-
-  const cityName =
-    auth?.user?.city || localStorage.getItem('cinephilic_location') || 'Chandigarh';
+  const [cityName, setCityName] = useState(() => {
+    const savedLocation = localStorage.getItem('cinephilic_location');
+    if (savedLocation && CITY_THEATRES[savedLocation]) return savedLocation;
+    if (auth?.user?.city && CITY_THEATRES[auth.user.city]) return auth.user.city;
+    return 'Chandigarh';
+  });
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [locationFeedback, setLocationFeedback] = useState(null);
 
   const [movies, setMovies] = useState([]);
   const [catalogError, setCatalogError] = useState('');
@@ -209,6 +217,50 @@ export default function Movies() {
 
   const toggleGroup = (key) =>
     setOpenGroups((prev) => ({ ...prev, [key]: !prev[key] }));
+
+  const handleCityChange = (city) => {
+    if (!CITY_THEATRES[city]) return;
+    setCityName(city);
+    localStorage.setItem('cinephilic_location', city);
+    if (auth?.user) auth.updateUser({ city });
+    setLocationFeedback({ type: 'success', message: `Location set to ${city}.` });
+  };
+
+  const handleDetectLocation = async () => {
+    setDetectingLocation(true);
+    setLocationFeedback(null);
+
+    try {
+      const location = await detectGpsLocation();
+      const nearestCity = matchNearestTheatreCity(
+        location.city,
+        location.latitude,
+        location.longitude,
+        CITY_OPTIONS
+      );
+      handleCityChange(nearestCity);
+
+      if (location.city && location.city.toLowerCase() !== nearestCity.toLowerCase()) {
+        setLocationFeedback({
+          type: 'success',
+          message: `Detected ${location.city}. Showing the nearest Cinephilic city: ${nearestCity}.`,
+        });
+      } else {
+        setLocationFeedback({
+          type: 'success',
+          message: `Location detected: ${nearestCity}.`,
+        });
+      }
+    } catch (error) {
+      setLocationFeedback({
+        type: 'error',
+        message:
+          error.message || 'Could not detect your location. Please select a city manually.',
+      });
+    } finally {
+      setDetectingLocation(false);
+    }
+  };
 
   const bannerPath = activeBannerMovie ? getMovieBannerPath(activeBannerMovie) : '';
   const bannerImageUrl = bannerPath
@@ -425,13 +477,43 @@ export default function Movies() {
             )}
           </div>
 
-          <button
-            type="button"
-            className="bms-browse-cinemas-btn"
-            onClick={() => navigate('/theatres')}
-          >
-            Browse by Cinemas
-          </button>
+          <div className="bms-location-card">
+            <p className="bms-location-current">
+              Current city: <strong>{cityName}</strong>
+            </p>
+            <button
+              type="button"
+              className="bms-detect-location-btn"
+              disabled={detectingLocation}
+              onClick={handleDetectLocation}
+            >
+              {detectingLocation ? 'Detecting Location...' : 'Detect My Location'}
+            </button>
+            <label htmlFor="movie-city-select" className="bms-city-select-label">
+              Or select a city
+            </label>
+            <select
+              id="movie-city-select"
+              className="bms-city-select"
+              value={cityName}
+              onChange={(event) => handleCityChange(event.target.value)}
+            >
+              {CITY_OPTIONS.map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </select>
+            {locationFeedback && (
+              <p
+                className={`bms-location-feedback bms-location-feedback-${locationFeedback.type}`}
+                role={locationFeedback.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+              >
+                {locationFeedback.message}
+              </p>
+            )}
+          </div>
         </aside>
 
         {/* Right Catalog Content */}

@@ -1047,7 +1047,6 @@ function normalizeMovie(movie, shows, today, duplicateBackdropPaths) {
     VERIFIED_MOVIE_TRAILERS,
     movieId
   );
-  const releaseDate = getDateKey(sourceMovie.releaseDate);
   const movieStatus = String(sourceMovie.status || '')
     .trim()
     .toLowerCase()

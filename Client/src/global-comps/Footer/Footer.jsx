@@ -46,27 +46,25 @@ export default function Footer() {
             <ul>
               <li><a href="/movies">Movies</a></li>
               <li><a href="/theatres">Theatres</a></li>
-              <li><a href="/info">Offers</a></li>
-              <li><a href="/info">Gift Cards</a></li>
             </ul>
           </div>
 
           <div className="footer-col">
             <h4>Support</h4>
             <ul>
-              <li><a href="/info">Help Center</a></li>
-              <li><a href="/info">FAQs</a></li>
-              <li><a href="/info">Contact Us</a></li>
-              <li><a href="/info">Terms &amp; Conditions</a></li>
+              <li><a href="/help-center">Help Center</a></li>
+              <li><a href="/faqs">FAQs</a></li>
+              <li><a href="/contact">Contact Us</a></li>
+              <li><a href="/terms">Terms &amp; Conditions</a></li>
             </ul>
           </div>
 
           <div className="footer-col">
             <h4>Company</h4>
             <ul>
-              <li><a href="/info">About Us</a></li>
-              <li><a href="/info">Press</a></li>
-              <li><a href="/info">Privacy Policy</a></li>
+              <li><a href="/about">About Us</a></li>
+              <li><a href="/press">Press</a></li>
+              <li><a href="/privacy">Privacy Policy</a></li>
             </ul>
           </div>
         </div>

@@ -46,10 +46,9 @@ export default function Auth() {
 
     setSubmitting(true);
     try {
-      const city = localStorage.getItem('cinephilic_location') || 'Delhi NCR';
       const authData = isLoginMode
         ? await loginApi({ email: trimmedEmail, password })
-        : await registerApi({ name: name.trim(), email: trimmedEmail, password, city });
+        : await registerApi({ name: name.trim(), email: trimmedEmail, password });
 
       auth?.loginWithAuthResponse(authData);
       navigate('/');

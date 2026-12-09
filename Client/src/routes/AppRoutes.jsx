@@ -10,6 +10,15 @@ import PassViewer from '../web-pages/PassViewer';
 import Auth from '../web-pages/Auth';
 import Profile from '../web-pages/Profile';
 import Info from '../web-pages/Info';
+import {
+  About,
+  Contact,
+  FAQs,
+  HelpCenter,
+  Press,
+  Privacy,
+  Terms,
+} from '../web-pages/InformationPages';
 import { useRouter } from './RouterContext';
 
 export const routesConfig = [
@@ -25,6 +34,13 @@ export const routesConfig = [
   { path: '/auth', component: Auth, name: 'Auth' },
   { path: '/profile', component: Profile, name: 'Profile' },
   { path: '/info', component: Info, name: 'Info' },
+  { path: '/help-center', component: HelpCenter, name: 'HelpCenter' },
+  { path: '/faqs', component: FAQs, name: 'FAQs' },
+  { path: '/contact', component: Contact, name: 'Contact' },
+  { path: '/terms', component: Terms, name: 'Terms' },
+  { path: '/about', component: About, name: 'About' },
+  { path: '/press', component: Press, name: 'Press' },
+  { path: '/privacy', component: Privacy, name: 'Privacy' },
 ];
 
 export default function AppRoutes({ onSeatsInfoChange }) {

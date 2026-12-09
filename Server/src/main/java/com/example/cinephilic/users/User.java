@@ -28,18 +28,15 @@ public class User {
     private String phone;
 
     @Column(length = 80)
-    @Builder.Default
-    private String city = "Delhi NCR";
+    private String city;
 
     @Column(length = 20)
-    @Builder.Default
-    private String gender = "Male";
+    private String gender;
 
     private LocalDate dob;
 
     @Column(name = "marital_status", length = 30)
-    @Builder.Default
-    private String maritalStatus = "Single";
+    private String maritalStatus;
 
     @Column(name = "address_line", length = 255)
     private String addressLine;
@@ -54,12 +51,10 @@ public class User {
     private String stateName;
 
     @Column(name = "preferred_language", length = 80)
-    @Builder.Default
-    private String preferredLanguage = "Hindi";
+    private String preferredLanguage;
 
     @Column(name = "preferred_format", length = 80)
-    @Builder.Default
-    private String preferredFormat = "IMAX 3D";
+    private String preferredFormat;
 
     @Column(length = 300)
     private String bio;

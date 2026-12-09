@@ -1,0 +1,231 @@
+.information-page {
+  padding-top: 1px;
+}
+
+.information-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+  margin: 0 auto 34px;
+}
+
+.information-grid-single {
+  grid-template-columns: 1fr;
+  max-width: 900px;
+}
+
+.information-card {
+  padding: 24px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius, 14px);
+  background: var(--bg-card, #121624);
+}
+
+.information-card h2 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.information-card p {
+  margin: 0 0 12px;
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.65;
+}
+
+.information-card p:last-child {
+  margin-bottom: 0;
+}
+
+.information-card a,
+.information-footer-note a {
+  color: var(--accent-red, #ff2a5f);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.information-card a:hover,
+.information-footer-note a:hover {
+  text-decoration: underline;
+}
+
+.information-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 auto 50px;
+}
+
+.information-actions .btn {
+  text-decoration: none;
+}
+
+.information-faqs {
+  max-width: 900px;
+}
+
+.information-faq-category {
+  display: grid;
+  gap: 12px;
+}
+
+.information-faq-category h2 {
+  margin: 14px 0 0;
+  color: #fff;
+  font-size: 1.2rem;
+}
+
+.information-faq-question {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+}
+
+.information-faq-answer {
+  max-height: none;
+  padding: 0 24px 20px;
+}
+
+.information-footer-note {
+  margin: -20px 0 50px;
+  color: var(--text-muted, #94a3b8);
+  text-align: center;
+}
+
+.information-contact {
+  margin-top: 0;
+}
+
+.terms-content .terms-card-content {
+  color: var(--text-muted, #94a3b8);
+  line-height: 1.65;
+}
+
+.terms-card-content p {
+  margin: 0 0 14px;
+}
+
+.terms-card-content ul {
+  margin: 0 0 16px;
+  padding-left: 22px;
+}
+
+.terms-card-content li + li {
+  margin-top: 6px;
+}
+
+.terms-card-content .terms-pending {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  font-size: 0.9rem;
+}
+
+.terms-pending-label {
+  display: inline-block;
+  margin: 0 8px 4px 0;
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 42, 95, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 42, 95, 0.07);
+  color: var(--accent-red, #ff2a5f);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.developer-section {
+  margin: 12px auto 50px;
+}
+
+.developer-section-heading {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.developer-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.developer-card {
+  min-width: 0;
+  padding: 20px 24px;
+  border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
+  border-radius: var(--radius, 14px);
+  background: var(--bg-card, #121624);
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.developer-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-red, #ff2a5f);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.32), 0 0 18px rgba(255, 42, 95, 0.12);
+}
+
+.developer-card-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.developer-avatar {
+  display: grid;
+  width: 68px;
+  height: 68px;
+  flex: 0 0 68px;
+  place-items: center;
+  border: 1px solid rgba(255, 42, 95, 0.45);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 42, 95, 0.24), rgba(255, 42, 95, 0.06));
+  color: var(--accent-red, #ff2a5f);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.developer-card-header h3 {
+  margin: 0 0 5px;
+  color: #fff;
+  font-size: 1.15rem;
+}
+
+.developer-role {
+  margin: 0;
+  color: var(--accent-red, #ff2a5f);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .information-card {
+    padding: 20px;
+  }
+
+  .information-actions {
+    flex-direction: column;
+  }
+
+  .developer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .developer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .developer-card {
+    transition: none;
+  }
+
+  .developer-card:hover {
+    transform: none;
+  }
+}

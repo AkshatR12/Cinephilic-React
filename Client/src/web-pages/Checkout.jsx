@@ -18,9 +18,9 @@ export default function Checkout() {
   const [processing, setProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState('');
 
-  const [cardNumber, setCardNumber] = useState('4532 8892 1092 8921');
-  const [cardExpiry, setCardExpiry] = useState('08/28');
-  const [cardCvv, setCardCvv] = useState('882');
+  const [cardNumber, setCardNumber] = useState('');
+  const [cardExpiry, setCardExpiry] = useState('');
+  const [cardCvv, setCardCvv] = useState('');
   const [upiId, setUpiId] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
 

@@ -29,6 +29,12 @@ function readSavedUser() {
   }
 }
 
+function preserveOptionalValue(value, savedValue) {
+  const trimmedValue = typeof value === 'string' ? value.trim() : '';
+  const trimmedSavedValue = typeof savedValue === 'string' ? savedValue.trim() : savedValue;
+  return trimmedValue || trimmedSavedValue || null;
+}
+
 export default function Profile() {
   const { navigate } = useRouter();
   const auth = useAuth();
@@ -42,18 +48,16 @@ export default function Profile() {
   const [editName, setEditName] = useState(user?.name || '');
   const [editEmail, setEditEmail] = useState(user?.email || '');
   const [editPhone, setEditPhone] = useState(user?.phone || '');
-  const [editCity, setEditCity] = useState(
-    user?.city || localStorage.getItem('cinephilic_location') || 'Delhi NCR'
-  );
-  const [editGender, setEditGender] = useState(user?.gender || 'Male');
-  const [editDob, setEditDob] = useState(user?.dob || '2000-01-01');
-  const [editMaritalStatus, setEditMaritalStatus] = useState(user?.maritalStatus || 'Single');
+  const [editCity, setEditCity] = useState(user?.city || '');
+  const [editGender, setEditGender] = useState(user?.gender || '');
+  const [editDob, setEditDob] = useState(user?.dob || '');
+  const [editMaritalStatus, setEditMaritalStatus] = useState(user?.maritalStatus || '');
   const [editAddressLine, setEditAddressLine] = useState(user?.addressLine || '');
   const [editLandmark, setEditLandmark] = useState(user?.landmark || '');
   const [editPincode, setEditPincode] = useState(user?.pincode || '');
   const [editState, setEditState] = useState(user?.state || '');
-  const [editPrefLang, setEditPrefLang] = useState(user?.preferredLanguage || 'Hindi');
-  const [editPrefFormat, setEditPrefFormat] = useState(user?.preferredFormat || 'IMAX 3D');
+  const [editPrefLang, setEditPrefLang] = useState(user?.preferredLanguage || '');
+  const [editPrefFormat, setEditPrefFormat] = useState(user?.preferredFormat || '');
   const [editBio, setEditBio] = useState(user?.bio || '');
 
   const [savingProfile, setSavingProfile] = useState(false);
@@ -85,16 +89,16 @@ export default function Profile() {
     setEditName(auth.user.name || '');
     setEditEmail(auth.user.email || '');
     setEditPhone(auth.user.phone || '');
-    if (auth.user.city) setEditCity(auth.user.city);
-    if (auth.user.gender) setEditGender(auth.user.gender);
-    if (auth.user.dob) setEditDob(auth.user.dob);
-    if (auth.user.maritalStatus) setEditMaritalStatus(auth.user.maritalStatus);
+    setEditCity(auth.user.city || '');
+    setEditGender(auth.user.gender || '');
+    setEditDob(auth.user.dob || '');
+    setEditMaritalStatus(auth.user.maritalStatus || '');
     setEditAddressLine(auth.user.addressLine || '');
     setEditLandmark(auth.user.landmark || '');
     setEditPincode(auth.user.pincode || '');
     setEditState(auth.user.state || '');
-    if (auth.user.preferredLanguage) setEditPrefLang(auth.user.preferredLanguage);
-    if (auth.user.preferredFormat) setEditPrefFormat(auth.user.preferredFormat);
+    setEditPrefLang(auth.user.preferredLanguage || '');
+    setEditPrefFormat(auth.user.preferredFormat || '');
     setEditBio(auth.user.bio || '');
   }, [auth?.user]);
 
@@ -161,7 +165,7 @@ export default function Profile() {
   const applyProfileSave = async (payload) => {
     if (!getAccessToken()) {
       auth?.updateUser(payload);
-      localStorage.setItem('cinephilic_location', payload.city);
+      if (payload.city) localStorage.setItem('cinephilic_location', payload.city);
       setProfileFeedback({ type: 'success', text: 'Profile details updated locally!' });
       return true;
     }
@@ -187,18 +191,18 @@ export default function Profile() {
     const payload = {
       name: editName.trim(),
       email: editEmail.trim(),
-      phone: editPhone.trim(),
-      city: editCity,
-      gender: editGender,
-      dob: editDob || null,
-      maritalStatus: editMaritalStatus,
-      addressLine: editAddressLine.trim(),
-      landmark: editLandmark.trim(),
-      pincode: editPincode.trim(),
-      state: editState.trim(),
-      preferredLanguage: editPrefLang,
-      preferredFormat: editPrefFormat,
-      bio: editBio.trim(),
+      phone: preserveOptionalValue(editPhone, user?.phone),
+      city: preserveOptionalValue(editCity, user?.city),
+      gender: preserveOptionalValue(editGender, user?.gender),
+      dob: preserveOptionalValue(editDob, user?.dob),
+      maritalStatus: preserveOptionalValue(editMaritalStatus, user?.maritalStatus),
+      addressLine: preserveOptionalValue(editAddressLine, user?.addressLine),
+      landmark: preserveOptionalValue(editLandmark, user?.landmark),
+      pincode: preserveOptionalValue(editPincode, user?.pincode),
+      state: preserveOptionalValue(editState, user?.state),
+      preferredLanguage: preserveOptionalValue(editPrefLang, user?.preferredLanguage),
+      preferredFormat: preserveOptionalValue(editPrefFormat, user?.preferredFormat),
+      bio: preserveOptionalValue(editBio, user?.bio),
       avatar: user?.avatar,
     };
 
@@ -709,6 +713,7 @@ export default function Profile() {
                         value={editGender}
                         onChange={(e) => setEditGender(e.target.value)}
                       >
+                        <option value="">Select Gender</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                         <option value="Other">Other / Prefer not to say</option>
@@ -723,6 +728,7 @@ export default function Profile() {
                         value={editMaritalStatus}
                         onChange={(e) => setEditMaritalStatus(e.target.value)}
                       >
+                        <option value="">Select Marital Status</option>
                         {MARITAL_OPTIONS.map((opt) => (
                           <option key={opt} value={opt}>
                             {opt}
@@ -846,6 +852,7 @@ export default function Profile() {
                         value={editPrefLang}
                         onChange={(e) => setEditPrefLang(e.target.value)}
                       >
+                        <option value="">Select Language</option>
                         {LANGUAGES.map((lang) => (
                           <option key={lang} value={lang}>
                             {lang}
@@ -862,6 +869,7 @@ export default function Profile() {
                         value={editPrefFormat}
                         onChange={(e) => setEditPrefFormat(e.target.value)}
                       >
+                        <option value="">Select Format</option>
                         {FORMATS.map((fmt) => (
                           <option key={fmt} value={fmt}>
                             {fmt}

@@ -1,88 +1,10 @@
 import { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { INFO_FAQ_ITEMS } from './faqData';
+import SupportContactForm from './SupportContactForm';
 import './Info.css';
 
-const FAQ_ITEMS = [
-  {
-    q: 'How do I enter the cinema using my booking?',
-    a: 'Upon booking confirmation, you will receive a digital E-Ticket with a unique reference number and a scannable QR code. Simply show this QR code on your mobile device at the cinema entrance turnstiles.',
-  },
-  {
-    q: 'Can I cancel my tickets and get a refund?',
-    a: 'Yes! Tickets can be cancelled up to 2 hours before showtime directly from your "My Bookings" profile page. A 100% refund is credited back to your original payment method within 24 hours.',
-  },
-  {
-    q: 'What payment methods are supported?',
-    a: 'We support all major Credit and Debit Cards (Visa, MasterCard, RuPay), UPI Instant Payments (Google Pay, PhonePe, Paytm), and Netbanking across all top banks.',
-  },
-  {
-    q: 'Are 3D glasses included in the ticket price?',
-    a: 'For all IMAX 3D and Standard 3D screenings, sanitized premium 3D glasses are provided at no extra charge upon hall entry and collected after the show.',
-  },
-  {
-    q: 'How does the promo code work?',
-    a: 'You can use promo code CINE50 during checkout for an instant ₹50 discount on all movie bookings!',
-  },
-];
-
 export default function Info() {
-  const auth = useAuth();
-  const savedUser = auth?.user || JSON.parse(localStorage.getItem('cinephilic_user') || 'null');
-
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
-  const [name, setName] = useState(savedUser?.name || '');
-  const [email, setEmail] = useState(savedUser?.email || '');
-  const [phone, setPhone] = useState(savedUser?.phone || '');
-  const [message, setMessage] = useState('');
-  const [sending, setSending] = useState(false);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    const trimmedName = name.trim() || 'Guest User';
-    const trimmedEmail = email.trim() || 'Not Provided';
-    const trimmedPhone = phone.trim() || 'Not Provided';
-    const trimmedMsg = message.trim();
-
-    setSending(true);
-
-    const payload = {
-      _subject: `New Cinephilic Query from ${trimmedName}`,
-      _replyto: trimmedEmail,
-      'User Name': trimmedName,
-      'User Email': trimmedEmail,
-      'Phone Number': trimmedPhone,
-      'Query Message': trimmedMsg,
-      _template: 'table',
-    };
-
-    fetch('https://formsubmit.co/ajax/deepanshu13442@gmail.com', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify(payload),
-    })
-      .then((res) => res.json())
-      .then(() => {
-        alert(
-          `Thank you, ${trimmedName}!\n\nYour query has been sent to deepanshu13442@gmail.com.\n\nSummary of Details Sent:\n• Name: ${trimmedName}\n• Email: ${trimmedEmail}\n• Phone: ${trimmedPhone}\n• Query: ${trimmedMsg}`
-        );
-      })
-      .catch(() => {
-        alert(
-          `Thank you, ${trimmedName}!\n\nYour query has been submitted to deepanshu13442@gmail.com.`
-        );
-      })
-      .finally(() => {
-        setName('');
-        setEmail('');
-        setPhone('');
-        setMessage('');
-        setSending(false);
-      });
-  };
 
   return (
     <main className="container info-page">
@@ -194,7 +116,7 @@ export default function Info() {
       </div>
 
       <div className="faq-container">
-        {FAQ_ITEMS.map((item, idx) => {
+        {INFO_FAQ_ITEMS.map((item, idx) => {
           const isActive = openFaqIdx === idx;
           return (
             <div key={item.q} className={`faq-item${isActive ? ' active' : ''}`}>
@@ -233,64 +155,7 @@ export default function Info() {
             </div>
           </div>
 
-          <form id="contact-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label htmlFor="contact-name">Your Name</label>
-              <input
-                type="text"
-                id="contact-name"
-                className="form-control"
-                placeholder="Enter your full name"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="contact-email">Email Address</label>
-              <input
-                type="email"
-                id="contact-email"
-                className="form-control"
-                placeholder="name@example.com"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="contact-phone">Phone / Mobile Number</label>
-              <input
-                type="tel"
-                id="contact-phone"
-                className="form-control"
-                placeholder="+91 98765 43210"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-              />
-            </div>
-            <div className="form-group">
-              <label htmlFor="contact-msg">Your Message / Query</label>
-              <textarea
-                id="contact-msg"
-                className="form-control contact-textarea"
-                rows={3}
-                placeholder="Describe how we can help you..."
-                required
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </div>
-            <button
-              type="submit"
-              id="contact-submit-btn"
-              disabled={sending}
-              className="btn btn-primary contact-submit-btn"
-            >
-              {sending ? 'Sending Message...' : 'Submit Message'}
-            </button>
-          </form>
+          <SupportContactForm />
         </div>
       </div>
     </main>

@@ -298,6 +298,20 @@
   padding: 12px;
 }
 
+.contact-form-feedback {
+  margin-top: 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.contact-form-feedback-success {
+  color: #86efac;
+}
+
+.contact-form-feedback-error {
+  color: #fca5a5;
+}
+
 @media (max-width: 992px) {
   .contact-grid {
     grid-template-columns: 1fr;

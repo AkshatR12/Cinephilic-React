@@ -35,7 +35,7 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:5174}
   jwt:
-    secret: ${JWT_SECRET:Y2luZXBoaWxpYy1zdXBlci1zZWNyZXQtand0LWtleS1mb3ItZGV2LTIwMjYtY2hhbmdlLWluLXByb2Q=}
+    secret: ${JWT_SECRET}
     access-expiration-ms: ${JWT_ACCESS_EXP_MS:86400000}
     refresh-expiration-ms: ${JWT_REFRESH_EXP_MS:604800000}
   seat-lock-minutes: 8

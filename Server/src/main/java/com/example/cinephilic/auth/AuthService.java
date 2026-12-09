@@ -21,7 +21,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
-import java.time.LocalDate;
 import java.util.Map;
 
 @Service
@@ -49,9 +48,8 @@ public class AuthService {
                 .name(req.name().trim())
                 .email(email)
                 .passwordHash(passwordEncoder.encode(req.password()))
-                .phone(req.phone() != null ? req.phone().trim() : "")
-                .city(req.city() != null && !req.city().isBlank() ? req.city().trim() : "Delhi NCR")
-                .dob(LocalDate.of(2000, 1, 1))
+                .phone(req.phone() != null && !req.phone().isBlank() ? req.phone().trim() : null)
+                .city(req.city() != null && !req.city().isBlank() ? req.city().trim() : null)
                 .build());
         return issueTokens(user);
     }
@@ -73,7 +71,7 @@ public class AuthService {
 
         User user = userRepository.findByEmailIgnoreCase(email).orElseGet(() -> userRepository.save(User.builder()
                 .name(name).email(email)
-                .city(req.city() != null && !req.city().isBlank() ? req.city().trim() : "Delhi NCR")
+                .city(req.city() != null && !req.city().isBlank() ? req.city().trim() : null)
                 .avatarUrl(picture).authProvider("GOOGLE")
                 .build()));
 

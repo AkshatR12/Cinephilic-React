@@ -83,18 +83,18 @@ public class UserService {
 
         user.setName(req.name().trim());
         user.setEmail(newEmail);
-        user.setPhone(req.phone() != null ? req.phone().trim() : "");
+        if (req.phone() != null && !req.phone().isBlank()) user.setPhone(req.phone().trim());
         if (req.city() != null && !req.city().isBlank()) user.setCity(req.city().trim());
         if (req.gender() != null && !req.gender().isBlank()) user.setGender(req.gender().trim());
         if (req.dob() != null) user.setDob(req.dob());
         if (req.maritalStatus() != null && !req.maritalStatus().isBlank()) user.setMaritalStatus(req.maritalStatus().trim());
-        if (req.addressLine() != null) user.setAddressLine(req.addressLine().trim());
-        if (req.landmark() != null) user.setLandmark(req.landmark().trim());
-        if (req.pincode() != null) user.setPincode(req.pincode().trim());
-        if (req.state() != null) user.setStateName(req.state().trim());
+        if (req.addressLine() != null && !req.addressLine().isBlank()) user.setAddressLine(req.addressLine().trim());
+        if (req.landmark() != null && !req.landmark().isBlank()) user.setLandmark(req.landmark().trim());
+        if (req.pincode() != null && !req.pincode().isBlank()) user.setPincode(req.pincode().trim());
+        if (req.state() != null && !req.state().isBlank()) user.setStateName(req.state().trim());
         if (req.preferredLanguage() != null && !req.preferredLanguage().isBlank()) user.setPreferredLanguage(req.preferredLanguage().trim());
         if (req.preferredFormat() != null && !req.preferredFormat().isBlank()) user.setPreferredFormat(req.preferredFormat().trim());
-        if (req.bio() != null) user.setBio(req.bio().trim());
+        if (req.bio() != null && !req.bio().isBlank()) user.setBio(req.bio().trim());
         if (req.avatar() != null && !req.avatar().isBlank()) user.setAvatarUrl(req.avatar().trim());
 
         return UserProfile.from(userRepository.save(user));
