@@ -4,6 +4,7 @@ import { getAccessToken } from '../api/httpClient';
 import { sendProfileOtpApi, updateProfileApi } from '../api/userApi';
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from '../routes/RouterContext';
+import { getAvatarSrc, getUserInitials } from '../utils/avatar';
 import { FALLBACK_POSTER, normalizeAssetPath } from '../utils/assetPath';
 import { SUGGESTED_CITIES, detectGpsLocation } from '../utils/geolocation';
 import './Profile.css';
@@ -42,6 +43,8 @@ export default function Profile() {
 
   const user = auth?.user || readSavedUser();
 
+  const avatarSrc = getAvatarSrc(user?.avatar, user?.picture, user?.avatarUrl);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState('');
   const [activeTab, setActiveTab] = useState('active');
   const [bookings, setBookings] = useState(readUserBookings);
 
@@ -471,12 +474,23 @@ export default function Profile() {
         <div className="dashboard-user-meta">
           <div className="avatar-display-wrapper">
             <div className="avatar-glow-ring" />
-            <img
-              id="user-avatar-img"
-              src={normalizeAssetPath(user.avatar, '/assets/images/avatars/avatar_1.png')}
-              alt="User Avatar"
-              className="dashboard-avatar-img"
-            />
+            {avatarSrc && failedAvatarSrc !== avatarSrc ? (
+              <img
+                id="user-avatar-img"
+                src={avatarSrc}
+                alt={user.name ? `${user.name}'s avatar` : 'User Avatar'}
+                className="dashboard-avatar-img"
+                onError={() => setFailedAvatarSrc(avatarSrc)}
+              />
+            ) : (
+              <span
+                className="dashboard-avatar-fallback"
+                role="img"
+                aria-label={`${user.name || 'User'} initials`}
+              >
+                {getUserInitials(user.name)}
+              </span>
+            )}
             <span className="status-indicator-dot" title="Active Cinephile Online" />
           </div>
 

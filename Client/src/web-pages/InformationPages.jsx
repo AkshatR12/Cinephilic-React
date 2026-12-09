@@ -23,6 +23,17 @@ function InfoCard({ title, children }) {
   );
 }
 
+function ConfirmationNotice({ children }) {
+  return (
+    <div className="terms-card-content">
+      <p className="terms-pending">
+        <span className="terms-pending-label">Policy pending confirmation</span>
+        {children}
+      </p>
+    </div>
+  );
+}
+
 const DEVELOPERS = [
   { name: 'Akshat Rajput', role: 'Project Lead', initials: 'AR' },
   { name: 'Prince', role: 'Development Team', initials: 'P' },

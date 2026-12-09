@@ -246,7 +246,7 @@
   font-size: 0.78rem;
   font-weight: 700;
   color: #fff;
-  background: rgba(255, 42, 95, 0.25);
+  background: linear-gradient(135deg, rgba(255, 42, 95, 0.88), rgba(157, 78, 221, 0.88), #111526);
   border: 1.5px solid var(--accent-red, #ff2a5f);
 }
 

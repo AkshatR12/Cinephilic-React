@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { getAvatarSrc, getUserInitials } from '../../utils/avatar';
 import './Navbar.css';
 
 export interface NavbarUser {
   name: string;
   email?: string;
   avatar?: string;
+  picture?: string;
+  avatarUrl?: string;
 }
 
 export interface SeatsNavbarInfo {
@@ -41,7 +44,6 @@ const NAV_LINKS: NavLinkItem[] = [
 ];
 
 const USER_STORAGE_KEY = 'cinephilic_user';
-const DEFAULT_AVATAR = '/assets/images/avatars/avatar_1.png';
 
 function readStoredUser(): NavbarUser | null {
   try {
@@ -50,14 +52,6 @@ function readStoredUser(): NavbarUser | null {
   } catch {
     return null;
   }
-}
-
-function normalizeAvatarSrc(avatar?: string): string {
-  if (!avatar) return DEFAULT_AVATAR;
-  if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('/')) {
-    return avatar;
-  }
-  return `/${avatar}`;
 }
 
 function isLinkActive(currentPath: string, linkPath: string): boolean {
@@ -80,6 +74,11 @@ export default function Navbar({
   const [avatarError, setAvatarError] = useState(false);
 
   const currentUser = auth ? auth.user : storedUser;
+  const avatarSrc = getAvatarSrc(
+    currentUser?.avatar,
+    currentUser?.picture,
+    currentUser?.avatarUrl
+  );
   const currentPath =
     activePath ?? (typeof window !== 'undefined' ? window.location.pathname : '/');
 
@@ -94,7 +93,7 @@ export default function Navbar({
 
   useEffect(() => {
     setAvatarError(false);
-  }, [currentUser?.avatar]);
+  }, [avatarSrc]);
 
   const handleLinkClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -125,7 +124,7 @@ export default function Navbar({
     }
   };
 
-  const userInitial = currentUser?.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
+  const userInitials = getUserInitials(currentUser?.name);
 
   return (
     <header className={`navbar${variant === 'confirmation' ? ' no-print' : ''}`}>
@@ -193,16 +192,16 @@ export default function Navbar({
                     className="btn btn-secondary nav-user-pill"
                     onClick={(e) => handleLinkClick(e, '/profile')}
                   >
-                    {!avatarError ? (
+                    {avatarSrc && !avatarError ? (
                       <img
-                        src={normalizeAvatarSrc(currentUser.avatar)}
+                        src={avatarSrc}
                         alt={currentUser.name || 'User Avatar'}
                         className="nav-user-avatar"
                         onError={() => setAvatarError(true)}
                       />
                     ) : (
                       <span className="nav-user-avatar-fallback" aria-hidden="true">
-                        {userInitial}
+                        {userInitials}
                       </span>
                     )}
                     <span>{currentUser.name}</span>
