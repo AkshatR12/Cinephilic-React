@@ -1,6 +1,7 @@
+import { useEffect, useState } from 'react';
 import HeroBanner from '../local-comps/home/HeroBanner';
 import NowShowingGrid from '../local-comps/home/NowShowingGrid';
-import { MOVIES_DATA } from '../data/moviesData';
+import { MovieService } from '../data/moviesData';
 import { useRouter } from '../routes/RouterContext';
 import './Home.css';
 
@@ -13,11 +14,44 @@ const PERKS = [
 
 export default function Home() {
   const { navigate } = useRouter();
+  const [movies, setMovies] = useState([]);
+  const [catalogError, setCatalogError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    MovieService.getAllMovies()
+      .then((catalog) => {
+        if (!cancelled) setMovies(catalog);
+      })
+      .catch((error) => {
+        if (!cancelled) setCatalogError(error.message || 'Unable to load movies.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <main className="container home-page">
-      <HeroBanner movies={MOVIES_DATA} />
-      <NowShowingGrid movies={MOVIES_DATA} />
+      {catalogError && (
+        <p className="empty-state" role="alert">
+          Movie catalogue could not be loaded: {catalogError}
+        </p>
+      )}
+      {loading ? (
+        <p className="home-subtitle" role="status">Loading movie catalogue...</p>
+      ) : (
+        <>
+          <HeroBanner movies={movies} />
+          <NowShowingGrid movies={movies} />
+        </>
+      )}
 
       <section className="home-bento-row" aria-label="Cinema Highlights">
         <div className="home-spotlight-card is-imax">

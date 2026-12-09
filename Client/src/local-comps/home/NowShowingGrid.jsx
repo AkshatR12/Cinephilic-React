@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from '../../routes/RouterContext';
-import { FALLBACK_POSTER, normalizeAssetPath } from '../../utils/assetPath';
+import { formatMovieRating, formatMovieReleaseDate } from '../../data/moviesData';
+import { normalizeAssetPath } from '../../utils/assetPath';
 
 const CATEGORIES = [
   { key: 'all', label: 'Featured' },
@@ -14,11 +15,82 @@ export default function NowShowingGrid({ movies = [] }) {
   const [category, setCategory] = useState('all');
 
   const visibleMovies = useMemo(() => {
-    const active = movies.filter((m) => m.status === 'now_showing');
+    const active = movies.filter(
+      (movie) =>
+        movie.status === 'now_showing' || movie.homeNowShowingReplacement
+    );
     const filtered =
-      category === 'all' ? active : active.filter((m) => m.category === category);
-    return filtered.slice(0, 8);
+      category === 'all' ? active : active.filter((movie) => movie.category === category);
+    return filtered;
   }, [movies, category]);
+  const nowShowingCount = movies.filter(
+    (movie) => movie.status === 'now_showing' || movie.homeNowShowingReplacement
+  ).length;
+
+  const renderMovieCards = (items, isUpcoming) =>
+    items.map((movie) => (
+      <article key={movie.id} className="home-movie-card">
+        <a
+          href={`/movie-details?id=${movie.id}`}
+          className="home-poster-link"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate(`/movie-details?id=${movie.id}`);
+          }}
+        >
+          <div className="home-poster-box">
+            {movie.poster_path && (
+              <img
+                src={normalizeAssetPath(movie.poster_path, '')}
+                alt={movie.title}
+                className="home-poster-img"
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            )}
+            <div className="home-poster-fade" />
+            {movie.rating != null && (
+              <span className="home-card-rating">
+                ★ {movie.ratingScale === 5 ? formatMovieRating(movie) : movie.rating}
+              </span>
+            )}
+            {movie.category && (
+              <span className="home-card-cat">{movie.category.toUpperCase()}</span>
+            )}
+          </div>
+        </a>
+
+        <div className="home-card-body">
+          <p className="home-card-meta">
+            {Array.isArray(movie.genre) ? movie.genre.slice(0, 2).join(' • ') : ''}{' '}
+            {movie.language ? `· ${movie.language}` : ''}
+          </p>
+          <h3 className="home-card-title">{movie.title}</h3>
+          {isUpcoming && (
+            <p className="home-card-meta">
+              {formatMovieReleaseDate(movie.releaseDate) || 'Release date unavailable'}
+            </p>
+          )}
+          <button
+            type="button"
+            className="btn btn-dark home-card-btn"
+            onClick={() =>
+              navigate(
+                isUpcoming || movie.status !== 'now_showing'
+                  || movie.bookingUnavailable
+                  ? `/movie-details?id=${movie.id}`
+                  : `/theatres?movieId=${movie.id}`
+              )
+            }
+          >
+            {isUpcoming || movie.status !== 'now_showing' || movie.bookingUnavailable
+              ? 'View Details'
+              : 'Book Now'}
+          </button>
+        </div>
+      </article>
+    ));
 
   return (
     <section className="home-catalog">
@@ -50,58 +122,15 @@ export default function NowShowingGrid({ movies = [] }) {
               navigate('/movies');
             }}
           >
-            View all ({movies.length}) →
+            View all ({nowShowingCount}) →
           </a>
         </div>
       </div>
 
       <div className="home-movie-grid" id="now-showing-grid">
-        {visibleMovies.map((movie) => (
-          <article key={movie.id} className="home-movie-card">
-            <a
-              href={`/movie-details?id=${movie.id}`}
-              className="home-poster-link"
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(`/movie-details?id=${movie.id}`);
-              }}
-            >
-              <div className="home-poster-box">
-                <img
-                  src={normalizeAssetPath(movie.poster_path, FALLBACK_POSTER)}
-                  alt={movie.title}
-                  className="home-poster-img"
-                  onError={(e) => {
-                    if (e.currentTarget.src !== FALLBACK_POSTER) {
-                      e.currentTarget.src = FALLBACK_POSTER;
-                    }
-                  }}
-                />
-                <div className="home-poster-fade" />
-                <span className="home-card-rating">★ {movie.rating}</span>
-                {movie.category && (
-                  <span className="home-card-cat">{movie.category.toUpperCase()}</span>
-                )}
-              </div>
-            </a>
-
-            <div className="home-card-body">
-              <p className="home-card-meta">
-                {Array.isArray(movie.genre) ? movie.genre.slice(0, 2).join(' • ') : 'Cinema'} ·{' '}
-                {movie.language || 'Hindi'}
-              </p>
-              <h3 className="home-card-title">{movie.title}</h3>
-              <button
-                type="button"
-                className="btn btn-dark home-card-btn"
-                onClick={() => navigate(`/theatres?movieId=${movie.id}`)}
-              >
-                Book Now
-              </button>
-            </div>
-          </article>
-        ))}
+        {renderMovieCards(visibleMovies, false)}
       </div>
+
     </section>
   );
 }

@@ -1,5 +1,7 @@
 /* Cinephilic - Chandigarh & All-India BookMyShow Inspired Catalog */
 
+import { apiRequest } from '../api/httpClient';
+
 const MOVIE_CATALOG = [
   {
     id: 101,
@@ -200,6 +202,8 @@ const MOVIE_CATALOG = [
     language: "Hindi",
     certificate: "UA13+",
     rating: 9.2,
+    ratingScale: 10,
+    ratingKind: "demo",
     votesCount: 48600,
     votesLabel: "48.6K Votes",
     totalReviewsLabel: "3.6K reviews",
@@ -533,6 +537,8 @@ const MOVIE_CATALOG = [
     language: "Hindi",
     certificate: "UA16+",
     rating: 8.3,
+    ratingScale: 10,
+    ratingKind: "demo",
     votesCount: 22700,
     votesLabel: "22.7K Votes",
     totalReviewsLabel: "2.1K reviews",
@@ -909,39 +915,286 @@ const MOVIE_CATALOG = [
   }
 ];
 
+const BOOKABLE_SHOW_STATUSES = new Set(['AVAILABLE', 'FILLING_FAST']);
+const MOVIE_RATING_FALLBACKS = {
+  101: 9.4,
+  106: 9.0,
+};
+const DEMO_RATINGS = {
+  104: {
+    value: 9.2,
+    scale: 10,
+  },
+  110: {
+    value: 8.3,
+    scale: 10,
+  },
+};
+const EXCLUDED_MOVIE_IDS = new Set([102, 112, 113, 117]);
+const COMING_SOON_MOVIE_IDS = new Set([114, 115]);
+const NOW_SHOWING_MOVIE_IDS = new Set([116, 118, 119]);
+const VERIFIED_MOVIE_ARTWORK = {
+  105: {
+    poster_path: 'https://image.tmdb.org/t/p/w500/bKa9qAg71Kkjz0tOT1gxSAX9Nfv.jpg',
+    backdrop_path: 'https://img.youtube.com/vi/fsDBAr42UUg/maxresdefault.jpg',
+  },
+  108: {
+    poster_path: 'https://image.tmdb.org/t/p/w500/yykeYKbDBM9eUMJUucaaDo2mi1p.jpg',
+    backdrop_path: 'https://image.tmdb.org/t/p/w1280/wdjW11Tp4w9EfDBxbjyBJvDVHDA.jpg',
+  },
+  111: {
+    poster_path: 'https://image.tmdb.org/t/p/w500/fUO6A4uthiSDNgsG1OK2MF3Rn90.jpg',
+    backdrop_path: 'https://img.youtube.com/vi/Xzn_71fpTS8/maxresdefault.jpg',
+  },
+};
+const VERIFIED_MOVIE_METADATA = {};
+const VERIFIED_MOVIE_TRAILERS = {
+  105: 'fsDBAr42UUg',
+  108: 'KXO21xZdUaM',
+  111: 'Xzn_71fpTS8',
+  116: 'fA8-gXDoAk8',
+  118: 'R3AzRsIqxb0',
+  119: 'RpjvbsqyUUQ',
+};
+
+function getDateKey(value) {
+  if (!value) return null;
+
+  const isoDate = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoDate) return isoDate[1];
+
+  const parsedDate = new Date(value);
+  if (Number.isNaN(parsedDate.getTime())) return null;
+
+  return [
+    parsedDate.getFullYear(),
+    String(parsedDate.getMonth() + 1).padStart(2, '0'),
+    String(parsedDate.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function getTodayKey() {
+  const today = new Date();
+  return [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+export function formatMovieReleaseDate(value) {
+  const dateKey = getDateKey(value);
+  if (!dateKey) return value || '';
+
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Intl.DateTimeFormat(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day));
+}
+
+export function formatMovieRating(movie) {
+  if (movie?.rating === null || movie?.rating === undefined || movie.rating === '') {
+    return '';
+  }
+
+  const rating = Number(movie.rating);
+  const scale = Number(movie.ratingScale) || 10;
+  if (!Number.isFinite(rating)) return '';
+
+  return `${scale === 5 ? rating.toFixed(1) : movie.rating}/${scale}`;
+}
+
+export function getMovieRatingSortValue(movie) {
+  const rating = Number(movie?.rating);
+  const scale = Number(movie?.ratingScale) || 10;
+  return Number.isFinite(rating) && scale > 0 ? (rating * 10) / scale : 0;
+}
+
+export function getMovieBannerPath(movie) {
+  if (movie?.backdrop_path) return movie.backdrop_path;
+
+  const poster = movie?.poster_path?.trim();
+  return /^https?:\/\//i.test(poster) ? poster : '';
+}
+
+function getDuplicateBackdropPaths(movies) {
+  const counts = new Map();
+  movies.forEach((movie) => {
+    const path = movie.backdrop_path?.trim();
+    if (path) counts.set(path, (counts.get(path) || 0) + 1);
+  });
+
+  return new Set(
+    [...counts.entries()]
+      .filter(([, count]) => count > 1)
+      .map(([path]) => path)
+  );
+}
+
+function normalizeMovie(movie, shows, today, duplicateBackdropPaths) {
+  const movieId = Number(movie.id);
+  const verifiedArtwork = VERIFIED_MOVIE_ARTWORK[movieId];
+  const verifiedMetadata = VERIFIED_MOVIE_METADATA[movieId];
+  const existingMovie = MOVIE_CATALOG.find((item) => Number(item.id) === movieId);
+  const sourceMovie = verifiedMetadata
+    ? { ...existingMovie, ...movie, ...verifiedMetadata }
+    : existingMovie
+      ? { ...existingMovie, ...movie }
+      : movie;
+  const hasVerifiedTrailer = Object.prototype.hasOwnProperty.call(
+    VERIFIED_MOVIE_TRAILERS,
+    movieId
+  );
+  const releaseDate = getDateKey(sourceMovie.releaseDate);
+  const movieStatus = String(sourceMovie.status || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, '_');
+  const hasBookableShow = shows.some(
+    (show) =>
+      Number(show.movieId) === movieId &&
+      getDateKey(show.showDate) >= today &&
+      BOOKABLE_SHOW_STATUSES.has(String(show.status || '').toUpperCase())
+  );
+
+  const status =
+    COMING_SOON_MOVIE_IDS.has(movieId)
+      ? 'coming_soon'
+      : NOW_SHOWING_MOVIE_IDS.has(movieId)
+        ? 'now_showing'
+        : movieStatus === 'now_showing' ||
+          String(existingMovie?.status || '').toLowerCase() === 'now_showing' ||
+          hasBookableShow
+        ? 'now_showing'
+        : 'unavailable';
+  const isNowShowingPresentation = status === 'now_showing';
+  const hasMovieRating =
+    sourceMovie.rating !== null &&
+    sourceMovie.rating !== undefined &&
+    sourceMovie.rating !== '';
+  const demoRating = DEMO_RATINGS[movieId];
+  const fallbackRating =
+    isNowShowingPresentation && !hasMovieRating
+      ? MOVIE_RATING_FALLBACKS[movieId]
+      : undefined;
+  const backdrop = (
+    verifiedArtwork?.backdrop_path || sourceMovie.backdrop_path
+  )?.trim();
+  const hasMovieSpecificBackdrop =
+    backdrop &&
+    (/^https?:\/\//i.test(backdrop) || backdrop.startsWith('/uploads/')) &&
+    !duplicateBackdropPaths.has(backdrop);
+
+  return {
+    ...sourceMovie,
+    poster_path: verifiedArtwork?.poster_path || sourceMovie.poster_path,
+    rating: hasMovieRating
+      ? sourceMovie.rating
+      : demoRating?.value ?? fallbackRating,
+    ratingScale: hasMovieRating
+      ? sourceMovie.ratingScale || 10
+      : demoRating?.scale || 10,
+    ratingKind: hasMovieRating ? sourceMovie.ratingKind : demoRating ? 'demo' : undefined,
+    trailer_key: hasVerifiedTrailer
+      ? VERIFIED_MOVIE_TRAILERS[movieId]
+      : sourceMovie.trailer_key,
+    status,
+    bookingUnavailable: false,
+    backdrop_path: hasMovieSpecificBackdrop ? backdrop : null,
+  };
+}
+
+function normalizeCatalog(movies, shows, today = getTodayKey()) {
+  const duplicateBackdropPaths = getDuplicateBackdropPaths(movies);
+  const normalizedMovies = movies.map((movie) =>
+    normalizeMovie(movie, shows, today, duplicateBackdropPaths)
+  );
+  return normalizedMovies.filter(
+    (movie) =>
+      !EXCLUDED_MOVIE_IDS.has(Number(movie.id)) &&
+      (movie.status === 'now_showing' || movie.status === 'coming_soon')
+  );
+}
+
+function requireMovieList(movies) {
+  if (!Array.isArray(movies)) {
+    throw new Error('The movie catalogue response is invalid.');
+  }
+  return movies;
+}
+
+function requireShowList(shows) {
+  if (!Array.isArray(shows)) {
+    throw new Error('The show availability response is invalid.');
+  }
+  return shows;
+}
+
 class MovieService {
-  static getAllMovies() {
-    return Promise.resolve(MOVIE_CATALOG);
+  static async getAllMovies() {
+    const [movies, shows] = await Promise.all([
+      apiRequest('/api/v1/movies?sort=rating-desc'),
+      apiRequest('/api/v1/shows'),
+    ]);
+
+    return normalizeCatalog(
+      requireMovieList(movies),
+      requireShowList(shows)
+    );
   }
 
   static getPopularMovies() {
-    return Promise.resolve(MOVIE_CATALOG);
+    return this.getAllMovies();
   }
 
-  static getNowShowing() {
-    return Promise.resolve(MOVIE_CATALOG.filter((m) => m.status === 'now_showing'));
+  static async getNowShowing() {
+    return (await this.getAllMovies()).filter((movie) => movie.status === 'now_showing');
   }
 
-  static getComingSoon() {
-    return Promise.resolve(MOVIE_CATALOG.filter((m) => m.status === 'coming_soon'));
+  static async getComingSoon() {
+    return (await this.getAllMovies()).filter((movie) => movie.status === 'coming_soon');
   }
 
-  static getMoviesByCategory(category) {
-    if (!category || category === 'all') return Promise.resolve(MOVIE_CATALOG);
-    return Promise.resolve(MOVIE_CATALOG.filter((m) => m.category === category));
+  static async getMoviesByCategory(category) {
+    const movies = await this.getAllMovies();
+    if (!category || category === 'all') return movies;
+    return movies.filter((movie) => movie.category === category);
   }
 
-  static getMovieById(id) {
-    if (!id) return Promise.resolve(MOVIE_CATALOG[0]);
-    const numId = parseInt(id, 10);
-    const found = MOVIE_CATALOG.find((m) => m.id === numId);
-    return Promise.resolve(found || MOVIE_CATALOG[0]);
+  static async getMoviePageData(id) {
+    const movieId = String(id || '').trim();
+    if (!/^\d+$/.test(movieId)) {
+      throw new Error('A valid movie ID is required.');
+    }
+
+    const [catalogMovies, shows, movie] = await Promise.all([
+      apiRequest('/api/v1/movies?sort=rating-desc'),
+      apiRequest('/api/v1/shows'),
+      apiRequest(`/api/v1/movies/${encodeURIComponent(movieId)}`),
+    ]);
+    const movies = requireMovieList(catalogMovies);
+    const availableShows = requireShowList(shows);
+    const today = getTodayKey();
+    const duplicateBackdropPaths = getDuplicateBackdropPaths(movies);
+
+    return {
+      movie: normalizeMovie(movie, availableShows, today, duplicateBackdropPaths),
+      movies: normalizeCatalog(movies, availableShows, today),
+    };
+  }
+
+  static async getMovieById(id) {
+    return (await this.getMoviePageData(id)).movie;
   }
 }
 
 window.MOVIE_CATALOG = MOVIE_CATALOG;
 window.MovieService = MovieService;
 
-export const MOVIES_DATA = MOVIE_CATALOG;
+export const MOVIES_DATA = MOVIE_CATALOG.filter(
+  (movie) => !EXCLUDED_MOVIE_IDS.has(Number(movie.id))
+);
 export { MOVIE_CATALOG, MovieService };
 export default MOVIES_DATA;
