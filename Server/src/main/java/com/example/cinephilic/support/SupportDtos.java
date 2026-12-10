@@ -15,11 +15,15 @@ public final class SupportDtos {
 
     public record SupportTicketResponse(
             Long id, Long userId, String name, String email, String phone,
-            String message, String status, String adminNotes, Instant createdAt
+            String message, String status, String adminNotes, Instant createdAt, boolean emailSent
     ) {
         public static SupportTicketResponse from(SupportTicket t) {
+            return from(t, false);
+        }
+
+        public static SupportTicketResponse from(SupportTicket t, boolean emailSent) {
             return new SupportTicketResponse(t.getId(), t.getUserId(), t.getName(), t.getEmail(),
-                    t.getPhone(), t.getMessage(), t.getStatus(), t.getAdminNotes(), t.getCreatedAt());
+                    t.getPhone(), t.getMessage(), t.getStatus(), t.getAdminNotes(), t.getCreatedAt(), emailSent);
         }
     }
 }

@@ -71,7 +71,7 @@ export default function CinemaTicket({
   const cleanLanguage = String(language).split('•')[0].trim();
   const isCancelled = status.includes('CANCEL');
 
-  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&ecc=M&margin=2&bgcolor=ffffff&color=0f172a&data=${encodeURIComponent(
+  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=300x300&format=svg&ecc=L&margin=0&bgcolor=ffffff&color=000000&data=${encodeURIComponent(
     passUrl
   )}`;
 

@@ -1,11 +1,37 @@
 import { useState } from 'react';
+import { submitSupportTicketApi } from '../api/supportApi';
 import { useAuth } from '../context/AuthContext';
 
-const FORM_SUBMIT_URL = 'https://formsubmit.co/ajax/deepanshu13442@gmail.com';
+const SUPPORT_EMAIL = 'deepanshu13442@gmail.com';
+const FORM_SUBMIT_URL = `https://formsubmit.co/ajax/${SUPPORT_EMAIL}`;
 
 function getSavedUser() {
   const saved = localStorage.getItem('cinephilic_user');
   return saved ? JSON.parse(saved) : null;
+}
+
+async function sendViaFormSubmitRelay({ name, email, phone, message, ticketId }) {
+  const response = await fetch(FORM_SUBMIT_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      _subject: `New Cinephilic Query #${ticketId} from ${name}`,
+      _replyto: email,
+      'Ticket ID': `#${ticketId}`,
+      'User Name': name,
+      'User Email': email,
+      'Phone Number': phone,
+      'Query Message': message,
+      _template: 'table',
+    }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.success === false || result.success === 'false') {
+    throw new Error(result.message || 'The email relay service rejected the submission.');
+  }
 }
 
 export default function SupportContactForm() {
@@ -20,47 +46,60 @@ export default function SupportContactForm() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setSending(true);
     setFeedback(null);
 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
     const trimmedMessage = message.trim();
-    const payload = {
-      _subject: `New Cinephilic Query from ${trimmedName}`,
-      _replyto: trimmedEmail,
-      'User Name': trimmedName,
-      'User Email': trimmedEmail,
-      'Phone Number': trimmedPhone,
-      'Query Message': trimmedMessage,
-      _template: 'table',
-    };
 
+    if (!trimmedName || !trimmedEmail || !trimmedPhone || !trimmedMessage) {
+      setFeedback({ type: 'error', text: 'Please fill in all required fields.' });
+      return;
+    }
+
+    setSending(true);
     try {
-      const response = await fetch(FORM_SUBMIT_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
+      const ticket = await submitSupportTicketApi({
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: trimmedPhone,
+        message: trimmedMessage,
       });
-      const result = await response.json();
 
-      if (!response.ok || result.success === false || result.success === 'false') {
-        throw new Error('The support form service rejected the submission.');
+      if (!ticket?.emailSent) {
+        try {
+          await sendViaFormSubmitRelay({
+            name: trimmedName,
+            email: trimmedEmail,
+            phone: trimmedPhone,
+            message: trimmedMessage,
+            ticketId: ticket?.id ?? '',
+          });
+        } catch (relayErr) {
+          setMessage('');
+          setFeedback({
+            type: 'error',
+            text: `Ticket #${ticket?.id} was saved, but email delivery to ${SUPPORT_EMAIL} failed (${relayErr.message}). Configure SMTP in Server/.env or activate FormSubmit.`,
+          });
+          return;
+        }
       }
 
-      setFeedback({ type: 'success', text: 'Thank you. Your message has been sent.' });
-      setName('');
-      setEmail('');
-      setPhone('');
+      setFeedback({
+        type: 'success',
+        text: `Thank you. Your support ticket (#${ticket?.id}) has been sent.`,
+      });
+      if (!savedUser) {
+        setName('');
+        setEmail('');
+        setPhone('');
+      }
       setMessage('');
-    } catch {
+    } catch (err) {
       setFeedback({
         type: 'error',
-        text: 'We could not send your message right now. Please try again later.',
+        text: err.message || 'We could not send your message right now. Please try again later.',
       });
     } finally {
       setSending(false);

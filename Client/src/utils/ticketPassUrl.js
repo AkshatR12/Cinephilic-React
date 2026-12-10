@@ -150,29 +150,51 @@ export function buildTicketPassUrl(ticket) {
   const normalized = normalizeTicketDetails(ticket);
   if (!normalized) return `${getPublicPassOrigin()}/pass`;
 
-  const compact = {
-    r: normalized.bookingRef,
-    m: normalized.movieTitle,
-    g: normalized.genres.join(', '),
-    l: String(normalized.language).replace(/\s*•\s*/g, ', '),
-    f: normalized.format,
-    c: normalized.certificate,
-    rt: normalized.runtime,
-    th: normalized.theatreName,
-    pl: normalized.theatreLocation,
-    sc: normalized.screenName,
-    dt: normalized.bookingDate,
-    tm: normalized.showTime,
-    s: normalized.seats,
-    n: normalized.passengerName,
-    e: normalized.passengerEmail,
-    a: normalized.finalAmount,
-    pm: normalized.paymentMethod,
-    st: normalized.status,
-    p: normalized.poster,
-  };
+  const movieCatalog = findMovieMetadata(ticket);
+  const resolvedTheatrePlace = findTheatrePlace(normalized.theatreName);
+  const includePlace =
+    normalized.theatreLocation && normalized.theatreLocation !== resolvedTheatrePlace
+      ? normalized.theatreLocation
+      : '';
+  const catalogGenres = movieCatalog?.genre
+    ? (Array.isArray(movieCatalog.genre)
+        ? movieCatalog.genre
+        : String(movieCatalog.genre).split(/[,•|]/).map((s) => s.trim()).filter(Boolean)
+      ).join(', ')
+    : '';
+  const genresStr = normalized.genres.join(', ');
+  const langStr = String(normalized.language).replace(/\s*•\s*/g, ', ');
+  const catalogLang = movieCatalog?.language
+    ? String(movieCatalog.language).replace(/\s*•\s*/g, ', ')
+    : '';
 
-  const encoded = toBase64Url(JSON.stringify(compact));
+  const fields = [
+    normalized.bookingRef,
+    normalized.movieTitle,
+    genresStr === catalogGenres ? '' : genresStr,
+    langStr === catalogLang ? '' : langStr,
+    normalized.format,
+    normalized.certificate === movieCatalog?.certificate ? '' : normalized.certificate,
+    normalized.runtime === movieCatalog?.runtime ? '' : normalized.runtime,
+    normalized.theatreName,
+    includePlace,
+    normalized.screenName,
+    normalized.bookingDate,
+    normalized.showTime,
+    normalized.seats.join(','),
+    normalized.passengerName,
+    normalized.passengerEmail,
+    normalized.finalAmount,
+    normalized.paymentMethod === 'Confirmed Payment' ? '' : normalized.paymentMethod,
+    normalized.status === 'CONFIRMED' ? '' : normalized.status,
+    normalized.poster === movieCatalog?.poster_path ? '' : normalized.poster,
+  ];
+
+  while (fields.length > 0 && (fields[fields.length - 1] === '' || fields[fields.length - 1] == null)) {
+    fields.pop();
+  }
+
+  const encoded = toBase64Url(JSON.stringify(fields));
   return `${getPublicPassOrigin()}/pass?d=${encoded}`;
 }
 
@@ -181,6 +203,52 @@ export function decodeTicketPassParam(encodedParam) {
   try {
     const parsed = JSON.parse(fromBase64Url(encodedParam));
     if (!parsed || typeof parsed !== 'object') return null;
+
+    if (Array.isArray(parsed)) {
+      const [
+        bookingRef,
+        movieTitle,
+        movieGenre,
+        movieLanguage,
+        movieFormat,
+        certificate,
+        movieRuntime,
+        theatreName,
+        theatreLocation,
+        screenName,
+        bookingDate,
+        showTime,
+        seatsCsv,
+        passengerName,
+        passengerEmail,
+        finalAmount,
+        paymentMethod,
+        status,
+        moviePoster,
+      ] = parsed;
+
+      return normalizeTicketDetails({
+        bookingRef,
+        movieTitle,
+        movieGenre: movieGenre || undefined,
+        movieLanguage: movieLanguage || undefined,
+        movieFormat: movieFormat || undefined,
+        certificate: certificate || undefined,
+        movieRuntime: movieRuntime || undefined,
+        theatreName,
+        theatreLocation: theatreLocation || undefined,
+        screenName,
+        bookingDate,
+        showTime,
+        seats: typeof seatsCsv === 'string' ? seatsCsv.split(',').filter(Boolean) : [],
+        passengerName,
+        passengerEmail,
+        finalAmount,
+        paymentMethod: paymentMethod || undefined,
+        status: status || undefined,
+        moviePoster: moviePoster || undefined,
+      });
+    }
 
     return normalizeTicketDetails({
       bookingRef: parsed.r,
